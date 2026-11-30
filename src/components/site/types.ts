@@ -158,6 +158,12 @@ export type Product = {
    */
   cardAspect?: string;
   /**
+   * Tile size in a "bento" section, in grid cells on desktop (6 columns wide).
+   * `cols` 1–6, `rows` 1–4. Either may be omitted (defaults to 1).
+   * When `bento` is omitted the tile is 1×1.
+   */
+  bento?: { cols?: number; rows?: number };
+  /**
    * How the thumbnail should be fit into the card.
    * - "cover" (default): fill and crop.
    * - "contain": fit the entire image (no crop). Use for wide screenshots you do not want cropped.
@@ -178,8 +184,9 @@ export type SectionConfig = {
   subtitle?: string;
   order?: number;
   /** "default" = image cards in a single scrollable row, "compact" = small square
-   *  logos, "grid" = two-line grid that scrolls horizontally (columns extend right). */
-  layout?: "default" | "compact" | "grid";
+   *  logos, "grid" = two-column grid, "bento" = mixed-size tiles in a repeating
+   *  pattern (one large feature, two small, one ultra-wide banner). */
+  layout?: "default" | "compact" | "grid" | "bento";
   /** Default card aspect for products in this section (e.g. "2/3"). */
   cardAspect?: string;
   /** Default thumbnail fit for products in this section. */

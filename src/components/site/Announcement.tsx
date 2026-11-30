@@ -366,6 +366,22 @@ function blendAccent(items: AnnouncementData[], progress: number): [number, numb
   ];
 }
 
+function NewsHeading() {
+  return (
+    <div className="mx-auto max-w-6xl px-4 sm:px-6 -mt-4 sm:-mt-2 mb-6 sm:mb-8">
+      <motion.h2
+        initial={{ opacity: 0, y: 12 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-15%" }}
+        transition={{ duration: 0.5 }}
+        className="font-display tracking-[0.04em] uppercase text-4xl sm:text-5xl md:text-6xl leading-[0.95]"
+      >
+        News
+      </motion.h2>
+    </div>
+  );
+}
+
 function AnnouncementCarousel({ items }: { items: AnnouncementData[] }) {
   const scrollerRef = React.useRef<HTMLDivElement | null>(null);
   const navRef = React.useRef<HTMLDivElement | null>(null);
@@ -483,7 +499,7 @@ function AnnouncementCarousel({ items }: { items: AnnouncementData[] }) {
   }, [progress, items.length]);
 
   return (
-    <div className="mx-auto max-w-[96rem] px-4 sm:px-8 -mt-4 sm:-mt-2 pb-4 sm:pb-6">
+    <div className="mx-auto max-w-[96rem] px-4 sm:px-8 pb-4 sm:pb-6">
       <div className="grid gap-4 lg:grid-cols-[minmax(10rem,14rem)_minmax(0,1fr)] lg:gap-6">
         {/* Vertical rail — desktop */}
         <div
@@ -625,8 +641,9 @@ export function Announcements({ items }: { items: AnnouncementData[] }) {
 
   if (visible.length === 1) {
     return (
-      <section aria-label="Announcements" className="relative">
-        <div className="mx-auto max-w-[96rem] px-4 sm:px-8 -mt-4 sm:-mt-2 pb-4 sm:pb-6">
+      <section aria-label="News" className="relative">
+      <NewsHeading />
+        <div className="mx-auto max-w-[96rem] px-4 sm:px-8 pb-4 sm:pb-6">
           <AnnouncementCard data={visible[0]} uniformSize />
         </div>
       </section>
@@ -634,7 +651,8 @@ export function Announcements({ items }: { items: AnnouncementData[] }) {
   }
 
   return (
-    <section aria-label="Announcements" className="relative">
+    <section aria-label="News" className="relative">
+      <NewsHeading />
       <AnnouncementCarousel items={visible} />
     </section>
   );

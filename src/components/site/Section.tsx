@@ -71,7 +71,8 @@ export function Section({
   if (!products.length) return null;
 
   const isCompact = layout === "compact";
-  const isGrid = layout === "grid";
+  const isBento = layout === "bento";
+  const isGrid = layout === "grid" || isBento;
 
   return (
     <section
@@ -139,7 +140,41 @@ export function Section({
               : "snap-row no-scrollbar fade-x overflow-x-auto overflow-y-hidden"
           }
         >
-          {isGrid ? (
+          {isBento ? (
+            /* Bento: 6-column grid on fixed-height rows. Each tile's size comes
+               from its product's `bento: { cols, rows }` in products.json.
+               `dense` backfills gaps left by uneven sizes. */
+            <div
+              className={cn(
+                "grid grid-flow-dense grid-cols-1 auto-rows-[260px] md:grid-cols-6 md:auto-rows-[clamp(190px,19vw,250px)] gap-4 sm:gap-5 px-4 sm:px-6 py-2 mx-auto",
+                bound
+              )}
+            >
+              {products.map((p, i) => (
+                <div
+                  key={p.slug || `${p.title}-${i}`}
+                  className="min-h-0 md:[grid-column:span_var(--bento-cols)] md:[grid-row:span_var(--bento-rows)]"
+                  style={
+                    {
+                      "--bento-cols": p.bento?.cols ?? 1,
+                      "--bento-rows": p.bento?.rows ?? 1,
+                    } as React.CSSProperties
+                  }
+                >
+                  <ProductCard
+                    product={p}
+                    sectionId={id}
+                    defaultCardFit={cardFit}
+                    inGrid
+                    fill
+                    inset={cardInset}
+                    index={i}
+                    onOpenDetail={onOpenDetail}
+                  />
+                </div>
+              ))}
+            </div>
+          ) : isGrid ? (
             /* Two-column grid aligned to the page grid like the carousels;
                new products add rows, so the section grows downward. */
             <div className={cn("grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5 px-4 sm:px-6 py-2 mx-auto", bound)}>

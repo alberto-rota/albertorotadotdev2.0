@@ -75,6 +75,19 @@ function parseInstitutions(raw: unknown): Institution[] | undefined {
   return list.length ? list : undefined;
 }
 
+/** `{ cols, rows }` bento tile size, clamped to the 6-column grid. */
+function parseBento(raw: unknown): Product["bento"] {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const int = (v: unknown, max: number) =>
+    typeof v === "number" && Number.isFinite(v)
+      ? Math.min(max, Math.max(1, Math.round(v)))
+      : undefined;
+  const cols = int(r.cols, 6);
+  const rows = int(r.rows, 4);
+  return cols || rows ? { cols, rows } : undefined;
+}
+
 function parseAnnouncementItem(raw: unknown): Announcement | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const r = raw as Record<string, unknown>;
@@ -446,6 +459,7 @@ export function loadSiteData(): SiteData {
         pinned: p.pinned === true,
         linkOnly: p.linkOnly === true,
         cardAspect: typeof p.cardAspect === "string" ? p.cardAspect : undefined,
+        bento: parseBento(p.bento),
         cardFit:
           p.cardFit === "contain" || p.cardFit === "cover" ? p.cardFit : undefined,
         details:

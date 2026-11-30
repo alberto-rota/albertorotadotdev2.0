@@ -16,9 +16,9 @@ type ActionVariant = "research" | "default";
 const actionBtnBase =
   "inline-flex h-9 min-w-9 shrink-0 items-center rounded-full border overflow-hidden transition-all duration-500 ease-out";
 const actionBtnResearch =
-  "bg-black/80 border-white/25 text-white hover:bg-white hover:border-white hover:text-black";
+  "bg-black/80 border-white/25 text-white hover:bg-white hover:border-black hover:text-black";
 const actionBtnDefault =
-  "bg-white/10 border-white/15 backdrop-blur text-white hover:bg-white hover:border-white hover:text-black";
+  "bg-white/10 border-white/15 backdrop-blur text-white hover:bg-white hover:border-black hover:text-black";
 
 const actionLabelBase =
   "overflow-hidden whitespace-nowrap font-display text-sm uppercase tracking-[0.12em] leading-none transition-all duration-500 ease-out";
@@ -132,6 +132,7 @@ export function ProductCard({
   defaultCardAspect,
   defaultCardFit,
   inGrid = false,
+  fill = false,
   inset = false,
   size = "default",
   index,
@@ -143,6 +144,8 @@ export function ProductCard({
   defaultCardFit?: "cover" | "contain";
   /** Grid-cell mode: fill the parent cell; height follows the aspect ratio. */
   inGrid?: boolean;
+  /** Fill the parent's full height and ignore the aspect ratio (bento tiles). */
+  fill?: boolean;
   /** Hairline inner margin around the thumbnail with a seamless blurred fill. */
   inset?: boolean;
   size?: CardSize;
@@ -242,23 +245,17 @@ export function ProductCard({
       className={cn(
         "group relative flex flex-col",
         inGrid
-          ? "w-full snap-start"
+          ? cn("w-full snap-start", fill && "h-full")
           : cn("shrink-0 snap-start max-w-[88vw]", cardHeight)
       )}
       id={product.slug || undefined}
-      style={{ aspectRatio: aspect }}
+      style={fill ? undefined : { aspectRatio: aspect }}
     >
       {internalHref ? (
         <Link href={internalHref} className="sr-only">
           {product.title}
         </Link>
       ) : null}
-      {isResearch ? (
-        <div className="mb-2 flex h-9 shrink-0 items-center justify-end gap-2">
-          {actionButtons}
-        </div>
-      ) : null}
-
       <CardHit
         {...(linkOnly
           ? {
@@ -442,17 +439,14 @@ export function ProductCard({
         </div>
       </CardHit>
 
-      {/* Hover/Tap actions row (non-research only; research actions sit above
-          the card). Sits outside the card button — a button can't nest inside
-          a button — and overlays it at the same spot. */}
-      {!isResearch ? (
-        <div
-          className="absolute top-3 right-3 z-10"
-          onClick={(e) => e.stopPropagation()}
-        >
-          {actionButtons}
-        </div>
-      ) : null}
+      {/* Actions row. Sits outside the card button — a button can't nest
+          inside a button — and overlays it top-right, inside the border. */}
+      <div
+        className="absolute top-3 right-3 z-10"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {actionButtons}
+      </div>
     </motion.article>
   );
 }

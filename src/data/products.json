@@ -17,7 +17,7 @@
       "colors": {
         "word": "#ffffff",
         "noise": "#ffffff",
-        "decode": "#ff0000"
+        "decode": "#888888"
       },
       "noiseBrightness": 0.2,
       "timing": {
@@ -108,7 +108,7 @@
     ]
   },
   "announcements": [
-    {
+      {
       "enabled": true,
       "accent": "#A62275",
       "label": "OVIT ⋅ Nature Women health",
@@ -128,6 +128,25 @@
           "label": "Get the code",
           "href": "https://github.com/FrancescaFati/UnderXAI-OVIT",
           "icon": "Github"
+        }
+      ]
+    },
+    {
+      "enabled": true,
+      "accent": "#ffffff",
+      "label": "I joined XRLabs",
+      "image": "/images/announcements/xrlabs.png",
+      "imageAlt": "XRLabs",
+      "imageAspect": "1/1",
+      "dates": "November 30th 2026",
+      "location": "London",
+      "title": "I joined XRLabs",
+      "body": "Starting December 2026 I'll be a <b>Navigation and Computer Vision AI Engineer</b> at <b>XRLabs</b>, where I'll work on 3D spatial methods for augmeted reality, navigation and awareness in neurosurgery. <br> XRLabs is a London-based startup for surgical intelligence and vision for every operating room",
+      "actions": [
+        {
+          "label": "About XRLabs",
+          "href": "https://xrlabs.ai",
+          "icon": "Globe"
         }
       ]
     },
@@ -220,7 +239,7 @@
       "title": "Designs",
       "subtitle": "Branding and visual identity work.",
       "order": 4,
-      "cardAspect": "2/3",
+      "layout": "bento",
       "cardFit": "contain"
     }
   },
@@ -2682,12 +2701,33 @@
       "compact": true,
       "pinned": false
     },
+    { 
+      "slug": "icra29-logo",
+      "title": "ICRA 2029, Milan",
+      "subtitle": "Identity for IEEE ICRA in Milan",
+      "description": "Logo design for ICRA 2029, to be hosted in Milan.",
+      "tag": "designs",
+      "bento": { "cols": 3, "rows": 2 },
+      "thumbnail": "/images/icra29_design.png",
+      "accent": "#FFB800  ",
+      "actions": [
+        {
+          "label": "Announcement",
+          "href": "https://www.linkedin.com/posts/department-deib-polimi_ieee-icra-2029-la-conferenza-internazionale-activity-7401983609907085312-WQqI/?originalSubdomain=it",
+          "icon": "ExternalLink"
+        }
+      ],
+      "details": {
+        "body": "Identity work for IEEE ICRA 2029, the flagship robotics conference returning to Milan."
+      }
+    },
     {
       "slug": "nearlab-logo",
       "title": "NEARLab Identity",
       "subtitle": "Logo for the medical-robotics group",
       "description": "Logo design for NEARLab at Politecnico di Milano.",
       "tag": "designs",
+      "bento": { "cols": 3, "rows": 1 },
       "thumbnail": "/images/near_design.png",
       "accent": "#ffffff",
       "actions": [
@@ -2710,32 +2750,14 @@
       }
     },
     {
-      "slug": "icra29-logo",
-      "title": "ICRA 2029, Milan",
-      "subtitle": "Identity for IEEE ICRA in Milan",
-      "description": "Logo design for ICRA 2029, to be hosted in Milan.",
-      "tag": "designs",
-      "thumbnail": "/images/icra29_design.png",
-      "accent": "#a9dc76",
-      "actions": [
-        {
-          "label": "Announcement",
-          "href": "https://www.linkedin.com/posts/department-deib-polimi_ieee-icra-2029-la-conferenza-internazionale-activity-7401983609907085312-WQqI/?originalSubdomain=it",
-          "icon": "ExternalLink"
-        }
-      ],
-      "details": {
-        "body": "Identity work for IEEE ICRA 2029, the flagship robotics conference returning to Milan."
-      }
-    },
-    {
       "slug": "underxai-logo",
       "title": "UNDERXAI Identity",
       "subtitle": "Brand mark for the UNDERXAI project",
       "description": "Logo design for the UNDERXAI project.",
       "tag": "designs",
+      "bento": { "cols": 3, "rows": 1},
       "thumbnail": "/images/underxai.png",
-      "accent": "#a99dec",
+      "accent": "#1398AD",
       "actions": [
         {
           "label": "Project",
@@ -2753,8 +2775,9 @@
       "subtitle": "Logo design for the PREDICT project",
       "description": "Logo design for the PREDICT project.",
       "tag": "designs",
+      "bento": { "cols": 6, "rows": 1 },
       "thumbnail": "/images/predict.webp",
-      "accent": "#4595a9",
+      "accent": "#1398AD",
       "actions": [
         {
           "label": "Project",
