@@ -50,9 +50,9 @@
     "card": {
       "firstName": "Alberto",
       "lastName": "Rota",
-      "role": "PhD Candidate",
-      "affiliation": ["Bioengineering", "Politecnico di Milano"],
-      "website": "albertorota.dev",
+      "role": "Computer Vision and AI Egnineer",
+      "affiliation": ["Politecnico di Milano"],
+      "website": "https://albertorota.dev",
       "channels": [
         {
           "label": "Personal email",
@@ -2743,7 +2743,7 @@
           {
             "type": "image",
             "src": "/images/nearlab.png",
-            "alt": "NEARLab monogram",
+            "alt": "NEARLab monogram", 
             "caption": "The standalone monogram."
           }
         ]
