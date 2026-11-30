@@ -12,7 +12,25 @@
         { "text": "ROBOTICS", "hold": 3.2 },
         { "text": "VISION", "hold": 3.2 },
         { "text": "AWARENESS", "hold": 3.2 }
-      ]
+      ],
+      "loop": { "order": "random", "nameBetween": true },
+      "colors": {
+        "word": "#ffffff",
+        "noise": "#ffffff",
+        "decode": "#ff0000"
+      },
+      "noiseBrightness": 0.2,
+      "timing": {
+        "decodeSweep": 0.5,
+        "decodeJitter": 0.16,
+        "decodeScramble": 0.28,
+        "wordFadeHalfLife": 11.5,
+        "noiseFadeHalfLife": 0.32,
+        "noiseFlickerRate": 26,
+        "noiseFlickerLife": 1.7,
+        "wordFlickerRate": 50,
+        "wordFlickerLife": 2.4
+      }
     }
   },
   "contacts": [
@@ -24,6 +42,71 @@
       "pinned": true
     }
   ],
+  "contact": {
+    "title": "Get in touch",
+    "subtitle": "Grab my business card",
+    "status": "Available",
+    "clock": { "city": "Milan", "timeZone": "Europe/Rome" },
+    "card": {
+      "firstName": "Alberto",
+      "lastName": "Rota",
+      "role": "PhD Candidate",
+      "affiliation": ["Bioengineering", "Politecnico di Milano"],
+      "website": "albertorota.dev",
+      "channels": [
+        {
+          "label": "Personal email",
+          "value": "alberto_rota@outlook.com",
+          "href": "mailto:alberto_rota@outlook.com",
+          "icon": "Mail",
+          "copy": true
+        },
+        {
+          "label": "Academic email",
+          "value": "alberto1.rota@polimi.it",
+          "href": "mailto:alberto1.rota@polimi.it",
+          "icon": "Mail",
+          "copy": true
+        },
+        {
+          "label": "GitHub",
+          "value": "github.com/alberto-rota",
+          "href": "https://github.com/alberto-rota",
+          "icon": "Github"
+        },
+        {
+          "label": "LinkedIn",
+          "value": "linkedin.com/in/albe-rota",
+          "href": "https://www.linkedin.com/in/albe-rota/",
+          "icon": "Linkedin"
+        },
+        {
+          "label": "Based in",
+          "value": "Milan, Italy",
+          "href": "https://maps.google.com/?q=Milan,Italy",
+          "icon": "MapPin",
+          "showClock": true
+        }
+      ],
+      "alsoOnLabel": "Also on",
+      "qrLabel": "Scan to save contact",
+      "saveContactLabel": "Save contact · .vcf"
+    },
+    "actions": [
+      {
+        "label": "Send me an email",
+        "href": "mailto:alberto_rota@outlook.com",
+        "icon": "Mail",
+        "primary": true
+      },
+      {
+        "label": "Download CV",
+        "href": "/pdfs/CV_Alberto_Rota.pdf",
+        "icon": "FileDown",
+        "download": true
+      }
+    ]
+  },
   "announcements": [
     {
       "enabled": true,
@@ -116,7 +199,7 @@
   "sections": {
     "research": {
       "title": "Research",
-      "subtitle": "Peer-reviewed work and academic research work",
+      "subtitle": "A collection of research papers I first-authored or where I contributed in a major way. Topics are mostly surgical AI and computer vision, and surgical 3D reconstruction. ",
       "order": 1
     },
     "workshop": {
@@ -135,7 +218,7 @@
     },
     "designs": {
       "title": "Designs",
-      "subtitle": "Branding and visual identity work",
+      "subtitle": "Branding and visual identity work.",
       "order": 4,
       "cardAspect": "2/3",
       "cardFit": "contain"
@@ -151,8 +234,8 @@
       "thumbnail": "/images/thumbnails/unreflect-anything.webp",
       "accent": "#d08656",
       "tech": [
-        "image-to-image",
-        "syntetic specular supervision"
+        "Image-to-Image",
+        "Highlight Removal"
       ],
       "meta": {
         "venue": "CVPR 2026 ⋅ ORAL",
@@ -338,7 +421,6 @@
       "thumbnail": "/images/thumbnails/scale-em.webp",
       "accent": "#a9dc76",
       "tech": [
-        "PyTorch",
         "Contrastive Learning",
         "Endoscopy"
       ],
@@ -464,8 +546,7 @@
       "thumbnail": "/images/thumbnails/underxai-ovit.webp",
       "accent": "#A62275",
       "tech": [
-        "PyTorch",
-        "Explainable AI",
+        "Decision Support",
         "Medical Imaging"
       ],
       "meta": {
@@ -711,9 +792,8 @@
       "thumbnail": "/images/thumbnails/mesa.webp",
       "accent": "#4595a9",
       "tech": [
-        "DINOv3",
-        "Segmentation",
-        "US"
+        "Ultrasound",
+        "Segmentation"
       ],
       "meta": {
         "venue": "CVPR 2026 ⋅ SVC Workshop",
@@ -899,8 +979,8 @@
       "thumbnail": "/images/thumbnails/spectra-breast.webp",
       "accent": "#6b4ea8",
       "tech": [
-        "MASt3R-SfM",
-        "ArUco"
+        "Hyperspectral",
+        "3D Reconstruction"
       ],
       "meta": {
         "venue": "Ital-IA 2026",
@@ -1041,11 +1121,11 @@
       "description": "A three-dimensional method for morphological analysis and flow velocity estimation in microvasculature on-a-chip.",
       "tag": "research",
       "thumbnail": "/images/thumbnails/muves.webp",
-      "accent": "#78dce8",
+      "accent": "#FF5252",
       "tech": [
-        "MATLAB",
         "Microfluidics",
-        "3D Imaging"
+        "3D Imaging",
+        "Topology"
       ],
       "meta": {
         "venue": "BTM",
@@ -1217,11 +1297,11 @@
       "description": "Implementation and assessment of an augmented training curriculum for surgical robotics.",
       "tag": "research",
       "thumbnail": "/images/thumbnails/steve.webp",
-      "accent": "#78dce8",
+      "accent": "#FCE566",
       "tech": [
         "Unity",
-        "C#",
-        "da Vinci Research Kit"
+        "dVRK",
+        "Surgical Training"
       ],
       "meta": {
         "venue": "ICRA 2024",
@@ -1334,7 +1414,6 @@
       "thumbnail": "/images/thumbnails/hamlynworkshop.webp",
       "tech": [
         "World Models",
-        "Digital Twin",
         "Colonoscopy"
       ],
       "accent": "#a9dc76",
@@ -1472,6 +1551,10 @@
       "tag": "research",
       "thumbnail": "/images/thumbnails/surgical-ar-review.webp",
       "accent": "#fc9867",
+      "tech": [
+        "Augmented Reality",
+        "Robotic Surgery"
+      ],
       "meta": {
         "venue": "MDPI Actuators",
         "year": "2023"
@@ -2234,14 +2317,15 @@
       "subtitle": "Free, open-source screenshots for macOS",
       "description": "A free, open-source alternative to paid macOS screenshot tools, with the same features and more.",
       "tag": "workshop",
-      "thumbnail": "/images/announcements/openshot.png",
+      "thumbnail": "/images/openshot.gif",
       "cardAspect": "16/9",
       "cardFit": "cover",
       "icon": "/images/announcements/openshot.png",
-      "accent": "#D8361D",
+      "accent": "#FF6D51",
+      "linkOnly": true,
       "tech": [
         "MacOS App",
-        "Binary",
+        "Free",
         "Screenshots"
       ],
       "actions": [

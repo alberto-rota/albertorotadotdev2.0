@@ -23,8 +23,16 @@ export function absoluteUrl(path = "/"): string {
 
 export function productPath(product: Product): string | null {
   if (!product.slug || !product.tag) return null;
+  // Link-only products have no detail page.
+  if (product.linkOnly && productExternalHref(product)) return null;
   if (!INDEXABLE_SECTIONS.includes(product.tag)) return null;
   return `/${product.tag}/${product.slug}`;
+}
+
+/** Where a product links out to: its `link`, else its first action with an `href`. */
+export function productExternalHref(product: Product): string | null {
+  if (product.link && product.link !== "#") return product.link;
+  return product.actions?.find((a) => a.href)?.href ?? null;
 }
 
 export function productDescription(product: Product): string {

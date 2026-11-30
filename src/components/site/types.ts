@@ -146,6 +146,12 @@ export type Product = {
    */
   pinned?: boolean;
   /**
+   * The card only links out: no Details button, no detail panel or page, and
+   * clicking the card opens `link` (or the first action with an `href`) in a
+   * new tab. Ignored when the product has no external link.
+   */
+  linkOnly?: boolean;
+  /**
    * Aspect ratio for the card thumbnail. Examples: "5/6" (portrait, default),
    * "1/1" (square), "16/9" (wide), "9/16" (tall mobile screenshot).
    * When omitted, the card uses the section default.
@@ -225,13 +231,120 @@ export type Announcement = {
 /** One word of the hero's glyph animation. `hold` is seconds it stays up. */
 export type GlyphWord = { text: string; hold: number };
 
+/** An RGB triple, 0–255 per channel. */
+export type Rgb = [number, number, number];
+
+/**
+ * The hero's glyph animation, `hero.glyph` in products.json. Every field has a
+ * default (see `DEFAULT_GLYPH_CONFIG`), so any of it can be left out.
+ */
+export type GlyphConfig = {
+  /** Home word: shown between topics and held longest. */
+  name: GlyphWord;
+  /** Played once, in order, when the page loads. */
+  intro: GlyphWord[];
+  /** The loop's other words. */
+  topics: GlyphWord[];
+  /** What happens after the intro. */
+  loop: {
+    /** "random" picks a topic at random (never the same twice running); "ordered" cycles them. */
+    order: "random" | "ordered";
+    /** Show `name` between every two topics. */
+    nameBetween: boolean;
+  };
+  colors: {
+    /** Characters inside the letters of the current word. */
+    word: Rgb;
+    /** Background characters around them. */
+    noise: Rgb;
+    /** Characters mid-scramble while one word decodes into the next. */
+    decode: Rgb;
+  };
+  /** Brightness of a fully lit background character, 0–1 (letters are always 1). */
+  noiseBrightness: number;
+  timing: {
+    /** Seconds the decode front takes to sweep across the word, left to right. */
+    decodeSweep: number;
+    /** Random extra delay per character, seconds, so the front isn't a hard line. */
+    decodeJitter: number;
+    /** Seconds each character scrambles before it settles. */
+    decodeScramble: number;
+    /** Seconds for a lit letter to fade to half brightness. */
+    wordFadeHalfLife: number;
+    /** Seconds for a lit background character to fade to half brightness. */
+    noiseFadeHalfLife: number;
+    /** Random background flickers per second, and how long each lasts (s). */
+    noiseFlickerRate: number;
+    noiseFlickerLife: number;
+    /** Flickers per second inside the letters, and how long each lasts (s). */
+    wordFlickerRate: number;
+    wordFlickerLife: number;
+  };
+};
+
 export type HeroConfig = {
   tagline?: string;
   /**
    * What the glyph band behind the hero spells. It plays `intro` once, in
    * order, then loops: `name`, a random pick from `topics`, `name`, …
    */
-  glyph?: { name: GlyphWord; intro: GlyphWord[]; topics: GlyphWord[] };
+  glyph?: GlyphConfig;
+};
+
+/** One clickable row on the front of the contact business card. */
+export type ContactChannel = {
+  /** Small uppercase caption above the value, e.g. "Personal email". */
+  label: string;
+  /** The text shown, e.g. "alberto_rota@outlook.com". */
+  value: string;
+  /** Where the row links to (mailto:, https:, …). */
+  href?: string;
+  /** Lucide icon name (e.g. "Mail", "Github") or an image path. */
+  icon?: string;
+  /** Adds a copy-to-clipboard button for `value`. */
+  copy?: boolean;
+  /** Appends the live local time from `contact.clock` to the caption. */
+  showClock?: boolean;
+};
+
+/** A pill button under the business card. */
+export type ContactAction = {
+  label: string;
+  href: string;
+  /** Lucide icon name or image path. */
+  icon?: string;
+  /** Solid white pill instead of the glass one. */
+  primary?: boolean;
+  /** Download the target instead of navigating (true, or a file name). */
+  download?: boolean | string;
+};
+
+/** Content of the closing "Get in touch" section. */
+export type ContactSection = {
+  title: string;
+  /** Line of text under the title. */
+  subtitle?: string;
+  /** Status pill text (e.g. "Available"); omit to hide the pill. */
+  status?: string;
+  /** Live clock shown under the status pill; omit to hide it. */
+  clock?: { city: string; timeZone: string };
+  card: {
+    firstName: string;
+    lastName: string;
+    role?: string;
+    /** Smaller lines under the role (department, university, …). */
+    affiliation: string[];
+    /** Shown in the card's corner and saved as the contact's URL. */
+    website?: string;
+    channels: ContactChannel[];
+    /** Caption above the profile links on the back. */
+    alsoOnLabel: string;
+    /** Caption under the QR code. */
+    qrLabel: string;
+    /** Text of the "save contact" row on the back. */
+    saveContactLabel: string;
+  };
+  actions: ContactAction[];
 };
 
 export type SiteData = {
@@ -241,4 +354,6 @@ export type SiteData = {
   products: Product[];
   /** Quick "get in touch" links (email, LinkedIn, ...) usable in the hero. */
   contacts: ContactLink[];
+  /** The closing "Get in touch" section and its business card. */
+  contact: ContactSection;
 };

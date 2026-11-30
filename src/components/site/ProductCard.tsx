@@ -8,7 +8,7 @@ import { ArrowUpRight, Check, Copy, Plus } from "lucide-react";
 import { Icon } from "./Icon";
 import type { Product, ProductAction, SectionId } from "./types";
 import { cn, shouldBypassImageOptimization } from "@/lib/utils";
-import { productPath } from "@/lib/site";
+import { productExternalHref, productPath } from "@/lib/site";
 
 type CardSize = "default" | "compact";
 type ActionVariant = "research" | "default";
@@ -152,8 +152,12 @@ export function ProductCard({
   const accent = product.accent || "#ffffff";
   const primaryAction = product.actions?.find((a) => a.href) ?? null;
   const copyAction = product.actions?.find((a) => a.copy && !a.href) ?? null;
-  const externalHref = product.link && product.link !== "#" ? product.link : primaryAction?.href ?? null;
+  const externalHref = productExternalHref(product);
   const internalHref = productPath(product);
+  /** No details at all: the card and its one button both open `externalHref`. */
+  const linkOnly = Boolean(product.linkOnly && externalHref);
+
+  const CardHit: React.ElementType = linkOnly ? "a" : "button";
 
   if (size === "compact") {
     return (
@@ -174,7 +178,13 @@ export function ProductCard({
     ? "h-[clamp(380px,58vh,620px)]"
     : "h-[clamp(360px,52vh,560px)]";
 
-  const venueChip = product.meta?.venue ? (
+  const venue = product.meta?.venue;
+  const cardTags = (
+    isResearch && venue ? [venue, ...(product.tech ?? [])] : product.tech ?? []
+  ).slice(0, 4);
+  const hasPrimaryTag = sectionId === "workshop" || (isResearch && !!venue);
+
+  const venueChip = !isResearch && venue ? (
     <div
       className="inline-flex max-w-full items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 text-xs sm:text-sm uppercase tracking-[0.16em] text-white whitespace-nowrap"
       style={{ borderColor: `${accent}66` }}
@@ -183,7 +193,7 @@ export function ProductCard({
         className="h-2 w-2 shrink-0 rounded-full"
         style={{ background: accent, boxShadow: `0 0 12px ${accent}` }}
       />
-      <span className="truncate">{product.meta.venue}</span>
+      <span className="truncate">{venue}</span>
     </div>
   ) : null;
 
@@ -202,7 +212,7 @@ export function ProductCard({
           onClick={(e) => e.stopPropagation()}
         />
       ) : null}
-      {internalHref ? (
+      {linkOnly ? null : internalHref ? (
         <CardActionLink
           href={internalHref}
           aria-label={`Open details for ${product.title}`}
@@ -244,18 +254,24 @@ export function ProductCard({
         </Link>
       ) : null}
       {isResearch ? (
-        <div className="mb-2 flex h-9 shrink-0 items-center justify-between gap-2">
-          <div className="flex min-w-0 flex-1 items-center overflow-hidden">
-            {venueChip ?? <span aria-hidden />}
-          </div>
+        <div className="mb-2 flex h-9 shrink-0 items-center justify-end gap-2">
           {actionButtons}
         </div>
       ) : null}
 
-      <button
-        type="button"
-        onClick={() => onOpenDetail(product)}
-        aria-label={`Open details for ${product.title}`}
+      <CardHit
+        {...(linkOnly
+          ? {
+              href: externalHref ?? undefined,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              "aria-label": `Open ${product.title} (external link)`,
+            }
+          : {
+              type: "button",
+              onClick: () => onOpenDetail(product),
+              "aria-label": `Open details for ${product.title}`,
+            })}
         className="block min-h-0 w-full flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-3xl"
       >
         <div
@@ -346,8 +362,9 @@ export function ProductCard({
             style={{ background: `linear-gradient(90deg, transparent, ${accent}, transparent)` }}
           />
 
-          {/* Meta chip — venue / journal / conference tag (non-research only) */}
-          {!isResearch && venueChip ? (
+          {/* Meta chip — venue tag (non-research only; research shows the
+              venue as its primary tag instead) */}
+          {venueChip ? (
             <div className="absolute top-3 left-3">{venueChip}</div>
           ) : null}
 
@@ -374,12 +391,13 @@ export function ProductCard({
               </div>
             </div>
 
-            {product.tech && product.tech.length > 0 ? (
+            {cardTags.length > 0 ? (
               <div className="mt-3 flex flex-wrap gap-1.5">
-                {product.tech.slice(0, 4).map((t, i) =>
-                  // Workshop: the first tech tag is the primary one — tint it
-                  // with the product accent so it reads ahead of the rest.
-                  i === 0 && sectionId === "workshop" ? (
+                {cardTags.map((t, i) =>
+                  // Workshop: the first tech tag is the primary one. Research:
+                  // the venue leads as the primary tag. Tint it with the
+                  // product accent so it reads ahead of the subtags.
+                  i === 0 && hasPrimaryTag ? (
                     <span
                       key={t}
                       className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-white"
@@ -422,7 +440,7 @@ export function ProductCard({
             }}
           />
         </div>
-      </button>
+      </CardHit>
 
       {/* Hover/Tap actions row (non-research only; research actions sit above
           the card). Sits outside the card button — a button can't nest inside

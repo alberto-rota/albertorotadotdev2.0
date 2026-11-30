@@ -14,9 +14,9 @@ import {
   MapPin,
 } from "lucide-react";
 import { GlyphField } from "./GlyphField";
-import type { GlyphWords } from "./glyph-words";
 import { Icon } from "./Icon";
-import type { ContactLink, Product } from "./types";
+import type { ContactLink, GlyphConfig, Product } from "./types";
+import { glassBtn, glassBtnPrimary } from "./button-styles";
 
 // `-L` matters: the apex domain 308s to `www`, and without it curl just prints
 // "Redirecting..." instead of the page (see `src/app/api/cli/route.ts`).
@@ -25,10 +25,6 @@ const CURL_TARGET = "albertorota.dev";
 const DEFAULT_TAGLINE =
   "PhD candidate in Bioengineering at Politecnico di Milano. I build research, open-source tools, and visual systems for surgical robotics and medical AI.";
 
-const glassBtn =
-  "rounded-full border border-white/12 bg-black/60 backdrop-blur-xl shadow-[0_8px_30px_rgb(0,0,0,0.4)] transition-colors";
-const glassBtnPrimary =
-  "rounded-full border border-white/20 bg-white/90 backdrop-blur-xl text-black shadow-[0_8px_30px_rgb(0,0,0,0.4)] hover:bg-white transition-colors";
 
 function CircleLink({
   href,
@@ -69,7 +65,7 @@ export function Hero({
 }: {
   tagline?: string;
   /** What the glyph band spells (`hero.glyph` in products.json). */
-  glyphWords?: GlyphWords;
+  glyphWords?: GlyphConfig;
   pinned?: Product[];
   contacts?: ContactLink[];
 }) {
@@ -96,7 +92,7 @@ export function Hero({
       {/* Terminal glyph field: cascading Nerd Font output that decodes around
           the pointer. It shapes its own edge fades and keeps a pocket clear
           behind this copy — see `GlyphField.tsx`. */}
-      <GlyphField className="pointer-events-none absolute inset-0 -z-10" targetRef={nameRef} words={glyphWords} />
+      <GlyphField className="pointer-events-none absolute inset-0 -z-10" targetRef={nameRef} config={glyphWords} />
 
       {/* Subtle bottom fade so the field eases into the page below */}
       <div

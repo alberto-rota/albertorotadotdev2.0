@@ -21,6 +21,7 @@ type Product = {
   meta?: Record<string, string>;
   actions?: Action[];
   pinned?: boolean;
+  linkOnly?: boolean;
   details?: { citation?: string };
 };
 type SectionCfg = { title?: string; subtitle?: string };
@@ -350,6 +351,7 @@ function hyperlink(url: string, text: string): string {
 /** Detail page of a product, as the site's "Details" button / card click. */
 function productPath(p: Product): string | null {
   if (!p.slug || !p.tag || !PAGE_SECTIONS.includes(p.tag)) return null;
+  if (p.linkOnly && (p.link || p.actions?.some((a) => a.href))) return null; // no detail page
   return `/${p.tag}/${p.slug}`;
 }
 

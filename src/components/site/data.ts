@@ -2,9 +2,13 @@ import raw from "@/data/products.json";
 import type {
   Announcement,
   Collaborator,
+  ContactAction,
+  ContactChannel,
   ContactLink,
+  ContactSection,
   DetailBlock,
   DetailSection,
+  GlyphConfig,
   GlyphWord,
   HeroConfig,
   Institution,
@@ -12,12 +16,13 @@ import type {
   ProductAction,
   ProductDetails,
   ProductMedia,
+  Rgb,
   SectionConfig,
   SectionId,
   SiteData,
   TerminalLine,
 } from "./types";
-import { DEFAULT_GLYPH_WORDS } from "./glyph-words";
+import { DEFAULT_GLYPH_CONFIG } from "./glyph-words";
 
 const VALID: SectionId[] = [
   "research",
@@ -234,18 +239,76 @@ function parseGlyphWords(raw: unknown, fallbackHold: number): GlyphWord[] | unde
   return words.length ? words : undefined;
 }
 
-function parseGlyph(raw: unknown): HeroConfig["glyph"] {
+/** "#fff", "#ff0000" or "255, 0, 0" → RGB triple; anything else is ignored. */
+function parseColor(raw: unknown): Rgb | undefined {
+  if (typeof raw !== "string") return undefined;
+  const v = raw.trim();
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v);
+  if (hex) {
+    const h = hex[1].length === 3 ? [...hex[1]].map((c) => c + c).join("") : hex[1];
+    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)) as Rgb;
+  }
+  const parts = v.replace(/^rgb\(|\)$/gi, "").split(/[\s,]+/).filter(Boolean).map(Number);
+  if (parts.length === 3 && parts.every((n) => Number.isFinite(n) && n >= 0 && n <= 255)) {
+    return parts as Rgb;
+  }
+  return undefined;
+}
+
+/** A positive number, or the fallback. */
+function positive(raw: unknown, fallback: number): number {
+  return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : fallback;
+}
+
+function parseGlyph(raw: unknown): GlyphConfig | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const r = raw as Record<string, unknown>;
-  const name = parseGlyphWord(r.name, 7);
-  const intro = parseGlyphWords(r.intro, 2);
-  const topics = parseGlyphWords(r.topics, 3.2);
-  if (!name && !intro && !topics) return undefined;
+  const d = DEFAULT_GLYPH_CONFIG;
+  const obj = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : {});
+  const loop = obj(r.loop);
+  const colors = obj(r.colors);
+  const timing = obj(r.timing);
+  const t = d.timing;
+
   // Any part left out keeps its default.
   return {
-    name: name ?? DEFAULT_GLYPH_WORDS.name,
-    intro: intro ?? DEFAULT_GLYPH_WORDS.intro,
-    topics: topics ?? DEFAULT_GLYPH_WORDS.topics,
+    name: parseGlyphWord(r.name, d.name.hold) ?? d.name,
+    intro: parseGlyphWords(r.intro, 2) ?? d.intro,
+    topics: parseGlyphWords(r.topics, 3.2) ?? d.topics,
+    loop: {
+      order: loop.order === "ordered" || loop.order === "random" ? loop.order : d.loop.order,
+      nameBetween:
+        typeof loop.nameBetween === "boolean" ? loop.nameBetween : d.loop.nameBetween,
+    },
+    colors: {
+      word: parseColor(colors.word) ?? d.colors.word,
+      noise: parseColor(colors.noise) ?? d.colors.noise,
+      decode: parseColor(colors.decode) ?? d.colors.decode,
+    },
+    noiseBrightness:
+      typeof r.noiseBrightness === "number" && r.noiseBrightness >= 0 && r.noiseBrightness <= 1
+        ? r.noiseBrightness
+        : d.noiseBrightness,
+    timing: {
+      decodeSweep: positive(timing.decodeSweep, t.decodeSweep),
+      decodeJitter:
+        typeof timing.decodeJitter === "number" && timing.decodeJitter >= 0
+          ? timing.decodeJitter
+          : t.decodeJitter,
+      decodeScramble: positive(timing.decodeScramble, t.decodeScramble),
+      wordFadeHalfLife: positive(timing.wordFadeHalfLife, t.wordFadeHalfLife),
+      noiseFadeHalfLife: positive(timing.noiseFadeHalfLife, t.noiseFadeHalfLife),
+      noiseFlickerRate:
+        typeof timing.noiseFlickerRate === "number" && timing.noiseFlickerRate >= 0
+          ? timing.noiseFlickerRate
+          : t.noiseFlickerRate,
+      noiseFlickerLife: positive(timing.noiseFlickerLife, t.noiseFlickerLife),
+      wordFlickerRate:
+        typeof timing.wordFlickerRate === "number" && timing.wordFlickerRate >= 0
+          ? timing.wordFlickerRate
+          : t.wordFlickerRate,
+      wordFlickerLife: positive(timing.wordFlickerLife, t.wordFlickerLife),
+    },
   };
 }
 
@@ -258,6 +321,71 @@ function parseHero(raw: unknown): HeroConfig | undefined {
   return { tagline, glyph };
 }
 
+const str = (v: unknown): string | undefined =>
+  typeof v === "string" && v.trim() ? v : undefined;
+
+function parseContactChannel(raw: unknown): ContactChannel | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const value = str(r.value);
+  if (!value) return undefined;
+  return {
+    label: str(r.label) ?? "",
+    value,
+    href: str(r.href),
+    icon: str(r.icon),
+    copy: r.copy === true,
+    showClock: r.showClock === true,
+  };
+}
+
+function parseContactAction(raw: unknown): ContactAction | undefined {
+  if (!raw || typeof raw !== "object") return undefined;
+  const r = raw as Record<string, unknown>;
+  const label = str(r.label);
+  const href = str(r.href);
+  if (!label || !href) return undefined;
+  return {
+    label,
+    href,
+    icon: str(r.icon),
+    primary: r.primary === true,
+    download: r.download === true ? true : str(r.download),
+  };
+}
+
+function parseContactSection(raw: unknown): ContactSection {
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const c = (r.card && typeof r.card === "object" ? r.card : {}) as Record<string, unknown>;
+  const clock = (r.clock && typeof r.clock === "object" ? r.clock : undefined) as
+    | Record<string, unknown>
+    | undefined;
+  const list = <T,>(v: unknown, parse: (x: unknown) => T | undefined): T[] =>
+    Array.isArray(v) ? v.map(parse).filter((x): x is T => x !== undefined) : [];
+
+  return {
+    title: str(r.title) ?? "Get in touch",
+    subtitle: str(r.subtitle),
+    status: str(r.status),
+    clock:
+      clock && str(clock.timeZone)
+        ? { city: str(clock.city) ?? "", timeZone: clock.timeZone as string }
+        : undefined,
+    card: {
+      firstName: str(c.firstName) ?? "",
+      lastName: str(c.lastName) ?? "",
+      role: str(c.role),
+      affiliation: list(c.affiliation, str),
+      website: str(c.website),
+      channels: list(c.channels, parseContactChannel),
+      alsoOnLabel: str(c.alsoOnLabel) ?? "Also on",
+      qrLabel: str(c.qrLabel) ?? "Scan to save contact",
+      saveContactLabel: str(c.saveContactLabel) ?? "Save contact · .vcf",
+    },
+    actions: list(r.actions, parseContactAction),
+  };
+}
+
 /** Parse the products.json blob into a strongly-typed `SiteData`. */
 export function loadSiteData(): SiteData {
   const data = raw as {
@@ -265,6 +393,7 @@ export function loadSiteData(): SiteData {
     announcement?: unknown;
     announcements?: unknown;
     contacts?: unknown;
+    contact?: unknown;
     sections?: Partial<Record<SectionId, SectionConfig>>;
     products?: Array<Record<string, unknown>>;
   };
@@ -272,6 +401,7 @@ export function loadSiteData(): SiteData {
   const hero = parseHero(data.hero);
   const announcements = parseAnnouncements(data);
   const contacts = parseContacts(data.contacts);
+  const contact = parseContactSection(data.contact);
 
   const sections: Partial<Record<SectionId, SectionConfig>> = {};
   for (const id of VALID) {
@@ -314,6 +444,7 @@ export function loadSiteData(): SiteData {
         tag,
         compact: p.compact === true,
         pinned: p.pinned === true,
+        linkOnly: p.linkOnly === true,
         cardAspect: typeof p.cardAspect === "string" ? p.cardAspect : undefined,
         cardFit:
           p.cardFit === "contain" || p.cardFit === "cover" ? p.cardFit : undefined,
@@ -368,7 +499,7 @@ export function loadSiteData(): SiteData {
     })
     .filter((p): p is Product => p !== null);
 
-  return { hero, announcements, sections, products, contacts };
+  return { hero, announcements, sections, products, contacts, contact };
 }
 
 export function bySection(products: Product[]): Record<SectionId, Product[]> {

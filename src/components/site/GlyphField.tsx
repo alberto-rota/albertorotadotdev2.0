@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { DEFAULT_GLYPH_WORDS, type GlyphWords } from "./glyph-words";
+import { DEFAULT_GLYPH_CONFIG } from "./glyph-words";
+import type { GlyphConfig, Rgb } from "./types";
 
 /**
  * The hero title, spelled out of terminal characters.
@@ -21,9 +22,11 @@ import { DEFAULT_GLYPH_WORDS, type GlyphWords } from "./glyph-words";
  *     enough to spell it out without a sweep;
  *   - the name's cells fade far slower than the grey ones, so a sweep leaves the
  *     word standing while its halo of noise drains away;
- *   - grey and white are the same white at different alphas, so the field
- *     collapses onto one colour ramp and a frame costs a handful of `fillStyle`
- *     switches instead of thousands.
+ *   - each colour (letters, noise, decode) is one ramp of alpha buckets, so a
+ *     frame costs a few dozen `fillStyle` switches instead of thousands.
+ *
+ * Colours, timings and the word sequence come from `hero.glyph` in
+ * products.json (`GlyphConfig`, defaults in `glyph-words.ts`).
  *
  * Glyphs churn slowly wherever they are already lit, and churn hard under a
  * moving pointer, in proportion to how fast it is travelling.
@@ -39,7 +42,7 @@ import { DEFAULT_GLYPH_WORDS, type GlyphWords } from "./glyph-words";
  * Every few seconds the name *decodes* into something else and back — the
  * surname, then what the name is attached to (robotics, vision, the PhD). A
  * front sweeps left to right across every cell the two words touch; each one
- * scrambles through dense "computing" characters in red for a moment before it
+ * scrambles through dense "computing" characters in the decode colour before it
  * settles into the new letterform or drops out to noise, with a spray of
  * flicker thrown off around the edit. The new word lands fully lit and then
  * drains at the name's slow rate, so the torch is still what makes it solid.
@@ -133,8 +136,7 @@ const LINE_RATIO = 1.22; // cell height as a multiple of the font size
 
 const LEVELS = 10; // alpha buckets → one fillStyle switch each
 const MIN_ALPHA = 0.03; // below this a cell isn't worth drawing
-const GREY = 0.2; // alpha of a fully lit cell outside the name
-const WHITE = 1; // …and inside it
+const WHITE = 1; // alpha of a fully lit cell inside the name (noise: `noiseBrightness`)
 
 /**
  * Coverage below `MASK_LO` counts as background, above `MASK_HI` as name. The
@@ -145,16 +147,13 @@ const WHITE = 1; // …and inside it
 const MASK_LO = 0.22;
 const MASK_HI = 0.62;
 
-/**
- * Fade rates, in brightness lost per second, and the whole trick of the piece.
- *
- * Grey dies in a fraction of a second, so it never reads as more than a glow
+/*
+ * Fade rates (`timing.*FadeHalfLife`) are the whole trick of the piece. Noise
+ * dies in a fraction of a second, so it never reads as more than a glow
  * travelling with the pointer. The name holds for seconds, so every pass adds
  * to it and the word accumulates out of the noise instead of being buried by
  * it. Closing this gap is the fastest way to make the name illegible.
  */
-const FADE_GREY = 2.2;
-const FADE_NAME = 0.06;
 
 const TORCH_RADIUS = 150; // px
 /**
@@ -201,30 +200,22 @@ const SPEED_DECAY = 6;
  * think to move the mouse, and sweeping the torch over it is still what makes
  * it solid.
  */
-const SPARK_RATE = 26; // new flickers per second across the whole field
-const SPARK_LIFE = 1.7; // seconds from appearing to gone
-const SPARK_PEAK = 0.34; // brightest they get
-
-const NAME_SPARK_RATE = 50; // …and per second inside the name
-const NAME_SPARK_LIFE = 2.4; // longer, so more of them overlap
-const NAME_SPARK_PEAK = 0.9; // scaled by coverage, so rim cells stay softer
+// Rates and lifetimes: `timing.noiseFlicker*` and `timing.wordFlicker*`.
+const SPARK_PEAK = 0.34; // brightest a background flicker gets
+const NAME_SPARK_PEAK = 0.9; // …and one in the name, scaled by coverage so rim cells stay softer
 /** Coverage a cell needs before it counts as part of a letterform. */
 const NAME_CELL_MIN = 0.5;
 
-/**
- * The decode between words. Seconds throughout. The front takes `SWEEP` to
- * cross the changed columns; each cell then scrambles for about `SCRAMBLE`.
+/*
+ * The decode between words: the front takes `timing.decodeSweep` to cross the
+ * changed columns; each cell then scrambles for about `timing.decodeScramble`.
  */
-const SWEEP = 0.5;
-const JITTER = 0.16;
-const SCRAMBLE = 0.28;
 /** Coverage change that counts as a cell switching sides. */
 const DECODE_DELTA = 0.25;
 /** Chance a changed cell throws a flicker into a neighbouring noise cell. */
 const SPRAY = 0.35;
 /** Decoding cells cycle through denser, "computing" characters. */
 const DECODE = [..."01#%&@$*+=<>/\\|⣿⡿⣷⣯⣟⢿░▒╳╬"];
-const DECODE_COLOR = "255, 0, 0";
 
 /** Share of background cells shown in the still frame (touch, reduced motion). */
 const STILL_SCATTER = 0.14;
@@ -239,16 +230,13 @@ function pickDecode(): string {
   return DECODE[(Math.random() * DECODE.length) | 0];
 }
 
-/** One white ramp: grey cells land low on it, name cells high. */
-const LEVEL_COLORS = Array.from({ length: LEVELS }, (_, i) => {
-  const a = ((i + 1) / LEVELS) * 0.98;
-  return `rgba(255, 255, 255, ${a.toFixed(3)})`;
-});
-/** …and a red one for cells mid-decode. */
-const DECODE_COLORS = Array.from({ length: LEVELS }, (_, i) => {
-  const a = ((i + 1) / LEVELS) * 0.95;
-  return `rgba(${DECODE_COLOR}, ${a.toFixed(3)})`;
-});
+/** `LEVELS` fill styles of one colour, from faint up to `max` alpha. */
+function ramp([r, g, b]: Rgb, max: number): string[] {
+  return Array.from({ length: LEVELS }, (_, i) => {
+    const a = ((i + 1) / LEVELS) * max;
+    return `rgba(${r}, ${g}, ${b}, ${a.toFixed(3)})`;
+  });
+}
 
 /** Smoothstep, clamped to 0..1. */
 function smooth(t: number): number {
@@ -339,11 +327,11 @@ function renderMask(
 export function GlyphField({
   className,
   targetRef,
-  words = DEFAULT_GLYPH_WORDS,
+  config = DEFAULT_GLYPH_CONFIG,
 }: {
   className?: string;
-  /** What the band spells; see `DEFAULT_GLYPH_WORDS`. */
-  words?: GlyphWords;
+  /** Words, sequence, colours and timings; see `DEFAULT_GLYPH_CONFIG`. */
+  config?: GlyphConfig;
   /** Element whose box the name is fitted to — the hero's `<h1>`. */
   targetRef?: React.RefObject<HTMLElement | null>;
 }) {
@@ -383,9 +371,26 @@ export function GlyphField({
     const noMouse = !window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     const staticOnly = reduced;
 
-    const NAME = words.name;
-    const INTRO = words.intro.length ? words.intro : [NAME];
-    const TOPICS = words.topics.length ? words.topics : [NAME];
+    const NAME = config.name;
+    const INTRO = config.intro.length ? config.intro : [NAME];
+    const TOPICS = config.topics.length ? config.topics : [NAME];
+
+    const { timing } = config;
+    const GREY = config.noiseBrightness;
+    const SWEEP = timing.decodeSweep;
+    const JITTER = timing.decodeJitter;
+    const SCRAMBLE = timing.decodeScramble;
+    // Half-life → brightness lost per second: lit * exp(-rate * t) halves at t = halfLife.
+    const FADE_GREY = Math.LN2 / timing.noiseFadeHalfLife;
+    const FADE_NAME = Math.LN2 / timing.wordFadeHalfLife;
+    const SPARK_RATE = timing.noiseFlickerRate;
+    const SPARK_LIFE = timing.noiseFlickerLife;
+    const NAME_SPARK_RATE = timing.wordFlickerRate;
+    const NAME_SPARK_LIFE = timing.wordFlickerLife;
+
+    const WORD_COLORS = ramp(config.colors.word, 0.98);
+    const NOISE_COLORS = ramp(config.colors.noise, 0.98);
+    const DECODE_COLORS = ramp(config.colors.decode, 0.95);
 
     let grid: Grid | null = null;
     let width = 0;
@@ -399,6 +404,8 @@ export function GlyphField({
     let introAt = reduced ? INTRO.length : 0;
     /** The last topic shown, so the random pick never repeats it back to back. */
     let lastTopic: Word | null = null;
+    /** Position in `TOPICS` for the "ordered" loop. */
+    let topicAt = -1;
     /** The one render clock, in seconds; decodes are scheduled on it. */
     const t0 = performance.now();
     const clock = () => (performance.now() - t0) / 1000;
@@ -524,7 +531,7 @@ export function GlyphField({
     let speed = 0;
 
     /** Cells currently flickering, and the fractional debt owed to each spawner. */
-    const sparks: { i: number; life: number; peak: number; span: number }[] = [];
+    const sparks: { i: number; life: number; peak: number; span: number; word: boolean }[] = [];
     let sparkDebt = 0;
     let nameSparkDebt = 0;
 
@@ -542,7 +549,9 @@ export function GlyphField({
       window.addEventListener("pointerdown", onPointerMove, { passive: true });
     }
 
-    const buckets: number[][] = Array.from({ length: LEVELS }, () => []);
+    // One set of alpha buckets per colour: letters, noise, mid-decode.
+    const wordBuckets: number[][] = Array.from({ length: LEVELS }, () => []);
+    const noiseBuckets: number[][] = Array.from({ length: LEVELS }, () => []);
     const redBuckets: number[][] = Array.from({ length: LEVELS }, () => []);
 
     /** Wipe a soft circle of light into the grid. */
@@ -651,7 +660,7 @@ export function GlyphField({
         const i = (Math.random() * chars.length) | 0;
         if (decodeEnd[i]) continue;
         chars[i] = pickGlyph();
-        sparks.push({ i, life: 1, peak: SPARK_PEAK, span: SPARK_LIFE });
+        sparks.push({ i, life: 1, peak: SPARK_PEAK, span: SPARK_LIFE, word: false });
       }
 
       nameSparkDebt += NAME_SPARK_RATE * dt;
@@ -671,6 +680,7 @@ export function GlyphField({
           life: 1,
           peak: NAME_SPARK_PEAK * mask[i],
           span: NAME_SPARK_LIFE,
+          word: true,
         });
       }
 
@@ -680,16 +690,19 @@ export function GlyphField({
       }
 
       ctx.clearRect(0, 0, width, height);
-      for (const b of buckets) b.length = 0;
+      for (const b of wordBuckets) b.length = 0;
+      for (const b of noiseBuckets) b.length = 0;
       for (const b of redBuckets) b.length = 0;
       for (let i = 0; i < lit.length; i++) {
         if (decoding && decodeEnd[i] && t >= decodeStart[i]) {
           redBuckets[(LEVELS * (0.55 + Math.random() * 0.45) - 1e-6) | 0].push(i);
           continue;
         }
-        const v = lit[i] * (GREY + (WHITE - GREY) * (decoding ? shown(i) : mask[i]));
+        const m = decoding ? shown(i) : mask[i];
+        const v = lit[i] * (GREY + (WHITE - GREY) * m);
         if (v < MIN_ALPHA) continue;
-        buckets[Math.min(LEVELS - 1, (v * LEVELS) | 0)].push(i);
+        // Brightness still blends by coverage; the colour picks a side.
+        (m >= 0.5 ? wordBuckets : noiseBuckets)[Math.min(LEVELS - 1, (v * LEVELS) | 0)].push(i);
       }
       const half = cellH / 2;
       const paint = (b: number[][], colors: string[]) => {
@@ -704,7 +717,8 @@ export function GlyphField({
           }
         }
       };
-      paint(buckets, LEVEL_COLORS);
+      paint(noiseBuckets, NOISE_COLORS);
+      paint(wordBuckets, WORD_COLORS);
       paint(redBuckets, DECODE_COLORS);
 
       // Flickers draw last, in their own pass, rising and falling over their
@@ -715,7 +729,9 @@ export function GlyphField({
         if (decodeEnd[spark.i] && t >= decodeStart[spark.i]) continue;
         const v = spark.peak * Math.sin((1 - spark.life) * Math.PI);
         if (v < MIN_ALPHA) continue;
-        ctx.fillStyle = LEVEL_COLORS[Math.min(LEVELS - 1, (v * LEVELS) | 0)];
+        ctx.fillStyle = (spark.word ? WORD_COLORS : NOISE_COLORS)[
+          Math.min(LEVELS - 1, (v * LEVELS) | 0)
+        ];
         const c = spark.i % cols;
         const r = (spark.i - c) / cols;
         ctx.fillText(chars[spark.i], c * cellW, r * cellH + half);
@@ -781,12 +797,16 @@ export function GlyphField({
     );
     io.observe(host);
 
-    /** The word after `word`. */
+    /** The word after `word`: the intro in order, then the loop (`config.loop`). */
     const pickNext = (): Word => {
       if (introAt < INTRO.length - 1) return INTRO[++introAt];
       introAt = INTRO.length;
-      // After the intro or a topic, back to the name; after the name, a topic.
-      if (word !== NAME) return NAME;
+      // With `nameBetween`: after the intro or a topic, back to the name.
+      if (config.loop.nameBetween && word !== NAME) return NAME;
+      if (config.loop.order === "ordered") {
+        topicAt = (topicAt + 1) % TOPICS.length;
+        return (lastTopic = TOPICS[topicAt]);
+      }
       const pool = TOPICS.length > 1 ? TOPICS.filter((w) => w !== lastTopic) : TOPICS;
       return (lastTopic = pool[(Math.random() * pool.length) | 0]);
     };
@@ -836,7 +856,7 @@ export function GlyphField({
       window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerMove);
     };
-  }, [fontsReady, targetRef, words]);
+  }, [fontsReady, targetRef, config]);
 
   return (
     <div ref={hostRef} className={className} aria-hidden>

@@ -25,7 +25,8 @@ export function SitePage() {
       const hash = window.location.hash.replace(/^#/, "");
       if (!hash) return;
       const product = data.products.find((p) => p.slug === hash);
-      if (product) {
+      // Link-only products have no detail panel: fall through and scroll to the card.
+      if (product && !product.linkOnly) {
         setActive(product);
         return;
       }
@@ -75,7 +76,7 @@ export function SitePage() {
             );
           })}
 
-        <Contact profiles={grouped.resources} />
+        <Contact contact={data.contact} profiles={grouped.resources} />
       </main>
 
       <DetailPanel product={active} onClose={() => setActive(null)} />
