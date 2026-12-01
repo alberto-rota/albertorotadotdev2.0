@@ -2445,11 +2445,11 @@
       "subtitle": "A stylish SSH dashboard for VS Code",
       "description": "One-click access to your SSH hosts, WSL distros and running Docker containers, from a customizable VS Code panel.",
       "tag": "workshop",
-      "thumbnail": "https://raw.githubusercontent.com/alberto-rota/DaSSHboard/master/overview.png",
+      "thumbnail": "/images/dasshboard.gif",
       "cardAspect": "16/9",
       "cardFit": "cover",
       "icon": "/icons/dasshboard_icon.png",
-      "accent": "#fc9867",
+      "accent": "#7CAE3D",
       "tech": [
         "VSC Extension",
         "SSH Portal"
