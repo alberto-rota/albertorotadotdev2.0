@@ -20,6 +20,23 @@ const actionBtnResearch =
 const actionBtnDefault =
   "bg-white/10 border-white/15 backdrop-blur text-white hover:bg-white hover:border-black hover:text-black";
 
+/** `[darkness 0–1, position %]` from the bottom of the card up. */
+type ScrimStop = readonly [number, number];
+const RESEARCH_SCRIM: ScrimStop[] = [[0.95, 0], [0.88, 22], [0.65, 40], [0.25, 62], [0, 82]];
+const CONTAIN_SCRIM: ScrimStop[] = [[0.9, 0], [0.7, 22], [0.25, 42], [0, 60]];
+// Screenshots are busy right down to the edge, so the scrim stays dense
+// through the whole title/subtitle/tech block.
+const SCREENSHOT_SCRIM: ScrimStop[] = [[0.92, 0], [0.82, 24], [0.5, 44], [0.15, 66], [0.05, 100]];
+
+/**
+ * The same falloff as a black overlay, or as a mask that keeps `1 - darkness`
+ * of the image over a black background (identical result, no corner fringe).
+ */
+function scrimGradient(stops: ScrimStop[], as: "overlay" | "mask") {
+  const parts = stops.map(([d, at]) => `rgba(0,0,0,${as === "overlay" ? d : +(1 - d).toFixed(3)}) ${at}%`);
+  return `linear-gradient(to top, ${parts.join(", ")})`;
+}
+
 const actionLabelBase =
   "overflow-hidden whitespace-nowrap font-display text-sm uppercase tracking-[0.12em] leading-none transition-all duration-500 ease-out";
 
@@ -181,6 +198,18 @@ export function ProductCard({
     ? "h-[clamp(380px,58vh,620px)]"
     : "h-[clamp(360px,52vh,560px)]";
 
+  // Darkening behind the title block. Full-bleed images fade out over the
+  // card's black background (a mask) instead of under a black overlay: an
+  // overlay and a bright image clipped to the same rounded corner leave a
+  // light fringe along the curve; a masked image has nothing left to leak.
+  const scrimStops: ScrimStop[] = isResearch
+    ? RESEARCH_SCRIM
+    : isContain
+      ? CONTAIN_SCRIM
+      : SCREENSHOT_SCRIM;
+  const maskScrim = !inset && !isContain;
+  const imageMask = maskScrim ? scrimGradient(scrimStops, "mask") : undefined;
+
   const venue = product.meta?.venue;
   const cardTags = (
     isResearch && venue ? [venue, ...(product.tech ?? [])] : product.tech ?? []
@@ -272,13 +301,19 @@ export function ProductCard({
         className="block min-h-0 w-full flex-1 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-3xl"
       >
         <div
-          className="relative h-full w-full overflow-hidden rounded-3xl border border-white/10 bg-black"
+          className="relative isolate h-full w-full overflow-hidden rounded-3xl border border-white/10 bg-black [clip-path:inset(0_round_var(--radius-3xl))]"
           style={
             {
               ["--accent" as string]: accent,
             } as React.CSSProperties
           }
         >
+          {/* Corner artifacts: at rest some GPUs leave a fringe where the image
+              meets the rounded clip; the hovered state (image on its own layer,
+              slightly scaled) renders clean. So the images below rest in that
+              state too: `will-change-transform` keeps them on their own layer
+              and `scale-[1.01]` tucks their edges under the curve. The
+              clip-path backs up overflow+radius for that layer. */}
           {/* Blurred fill behind the thumbnail — bleeds the image's own edge
               colors into the hairline margin so the gap is invisible */}
           {isContain || inset ? (
@@ -307,7 +342,7 @@ export function ProductCard({
                 fill
                 sizes="(min-width: 768px) 700px, 90vw"
                 className={cn(
-                  "transition-transform duration-700 ease-out group-hover:scale-[1.04]",
+                  "scale-[1.01] will-change-transform transition-transform duration-700 ease-out group-hover:scale-[1.04]",
                   isContain
                     ? cn("object-contain p-4 sm:p-6", isResearch && "object-top")
                     : isResearch
@@ -324,8 +359,9 @@ export function ProductCard({
               alt={product.title}
               fill
               sizes="(min-width: 768px) 700px, 90vw"
+              style={imageMask ? { maskImage: imageMask, WebkitMaskImage: imageMask } : undefined}
               className={cn(
-                "absolute inset-0 h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.04]",
+                "absolute inset-0 h-full w-full scale-[1.01] will-change-transform transition-transform duration-700 ease-out group-hover:scale-[1.04]",
                 isContain
                   ? cn("object-contain p-4 sm:p-6", isResearch && "object-top")
                   : isResearch
@@ -340,18 +376,12 @@ export function ProductCard({
           {/* Gradient — softer when image is contained so it isn't darkened.
               Papers get a deeper falloff that stays dark through the whole
               title/subtitle/tech block, since their figures are often bright. */}
-          <div
-            className="absolute inset-0 pointer-events-none"
-            style={{
-              background: isResearch
-                ? "linear-gradient(to top, rgba(0,0,0,0.95) 0%, rgba(0,0,0,0.88) 22%, rgba(0,0,0,0.65) 40%, rgba(0,0,0,0.25) 62%, rgba(0,0,0,0) 82%)"
-                : isContain
-                  ? "linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.7) 22%, rgba(0,0,0,0.25) 42%, rgba(0,0,0,0) 60%)"
-                  : // Screenshots are busy right down to the edge, so the scrim
-                    // stays dense through the whole title/subtitle/tech block.
-                    "linear-gradient(to top, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.82) 24%, rgba(0,0,0,0.5) 44%, rgba(0,0,0,0.15) 66%, rgba(0,0,0,0.05) 100%)",
-            }}
-          />
+          {maskScrim ? null : (
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{ background: scrimGradient(scrimStops, "overlay") }}
+            />
+          )}
 
           {/* Accent line — top */}
           <div

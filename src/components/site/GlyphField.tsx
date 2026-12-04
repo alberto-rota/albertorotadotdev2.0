@@ -53,7 +53,7 @@ import type { GlyphConfig, Rgb } from "./types";
  * and the name would stop reading, so the heaviest blocks are left out and the
  * pool sticks to mid-weight punctuation, box drawing, braille and letterforms.
  */
-const GLYPHS = [
+export const GLYPHS = [
   ..."─│┌┐└┘├┤┬┴┼━┃┏┓┗┛╭╮╯╰╱╲╳═║╔╗╚╝╠╣╦╩╬",
   ..."░▒◆◇◈○●◐◑◒◓△▷▽◁▲▶▼◀",
   ..."⠿⡿⣿⣷⣯⣟⢿⡻⠫⠟⠏⠇⣤⣶⣀",
