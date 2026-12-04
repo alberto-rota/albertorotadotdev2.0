@@ -143,6 +143,62 @@ function CardCopyButton({
   );
 }
 
+/**
+ * The card's button row: copy, external link (↗) and details (+). Shared with
+ * the thesis strip so both behave identically.
+ */
+export function ProductActions({
+  product,
+  variant,
+  onOpenDetail,
+}: {
+  product: Product;
+  variant: ActionVariant;
+  onOpenDetail: (p: Product) => void;
+}) {
+  const primaryAction = product.actions?.find((a) => a.href) ?? null;
+  const copyAction = product.actions?.find((a) => a.copy && !a.href) ?? null;
+  const externalHref = productExternalHref(product);
+  const internalHref = productPath(product);
+  const linkOnly = Boolean(product.linkOnly && externalHref);
+
+  return (
+    <div className="flex h-9 shrink-0 flex-nowrap items-center gap-1.5">
+      {copyAction ? <CardCopyButton action={copyAction} variant={variant} /> : null}
+      {externalHref ? (
+        <CardActionLink
+          href={externalHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Open ${primaryAction?.label ?? product.title} link`}
+          label={primaryAction?.label ?? "Open"}
+          variant={variant}
+          icon={<ArrowUpRight className="h-4 w-4" />}
+          onClick={(e) => e.stopPropagation()}
+        />
+      ) : null}
+      {linkOnly ? null : internalHref ? (
+        <CardActionLink
+          href={internalHref}
+          aria-label={`Open details for ${product.title}`}
+          label="Details"
+          variant={variant}
+          icon={<Plus className="h-4 w-4" />}
+          onClick={(e) => e.stopPropagation()}
+        />
+      ) : (
+        <CardActionButton
+          aria-label={`Open details for ${product.title}`}
+          label="Details"
+          variant={variant}
+          icon={<Plus className="h-4 w-4" />}
+          onClick={() => onOpenDetail(product)}
+        />
+      )}
+    </div>
+  );
+}
+
 export function ProductCard({
   product,
   sectionId,
@@ -170,8 +226,6 @@ export function ProductCard({
   onOpenDetail: (p: Product) => void;
 }) {
   const accent = product.accent || "#ffffff";
-  const primaryAction = product.actions?.find((a) => a.href) ?? null;
-  const copyAction = product.actions?.find((a) => a.copy && !a.href) ?? null;
   const externalHref = productExternalHref(product);
   const internalHref = productPath(product);
   /** No details at all: the card and its one button both open `externalHref`. */
@@ -230,39 +284,7 @@ export function ProductCard({
   ) : null;
 
   const actionButtons = (
-    <div className="flex h-9 shrink-0 flex-nowrap items-center gap-1.5">
-      {copyAction ? <CardCopyButton action={copyAction} variant={actionVariant} /> : null}
-      {externalHref ? (
-        <CardActionLink
-          href={externalHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Open ${primaryAction?.label ?? product.title} link`}
-          label={primaryAction?.label ?? "Open"}
-          variant={actionVariant}
-          icon={<ArrowUpRight className="h-4 w-4" />}
-          onClick={(e) => e.stopPropagation()}
-        />
-      ) : null}
-      {linkOnly ? null : internalHref ? (
-        <CardActionLink
-          href={internalHref}
-          aria-label={`Open details for ${product.title}`}
-          label="Details"
-          variant={actionVariant}
-          icon={<Plus className="h-4 w-4" />}
-          onClick={(e) => e.stopPropagation()}
-        />
-      ) : (
-        <CardActionButton
-          aria-label={`Open details for ${product.title}`}
-          label="Details"
-          variant={actionVariant}
-          icon={<Plus className="h-4 w-4" />}
-          onClick={() => onOpenDetail(product)}
-        />
-      )}
-    </div>
+    <ProductActions product={product} variant={actionVariant} onOpenDetail={onOpenDetail} />
   );
 
   return (

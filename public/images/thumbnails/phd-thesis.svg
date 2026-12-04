@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="1300" viewBox="0 0 1040 1300">
+  <!-- Placeholder title page in the style of the paper thumbnails; swap for a
+       render of the real thesis title page when it exists. -->
+  <rect width="1040" height="1300" fill="#ffffff"/>
+  <g font-family="Times New Roman, Times, Georgia, serif" fill="#111111" text-anchor="middle">
+    <text x="520" y="170" font-size="30" letter-spacing="6" fill="#555555">POLITECNICO DI MILANO</text>
+    <rect x="420" y="262" width="200" height="2" fill="#bbbbbb"/>
+    <text x="520" y="340" font-size="28" letter-spacing="8" fill="#555555">DOCTORAL DISSERTATION</text>
+    <g font-size="58" font-weight="700">
+      <text x="520" y="470">Computer Vision Applications</text>
+      <text x="520" y="545">for Enhanced Spatial Context</text>
+      <text x="520" y="620">Awareness in Surgical Robotics</text>
+    </g>
+    <rect x="420" y="700" width="200" height="2" fill="#bbbbbb"/>
+    <text x="520" y="790" font-size="40">Alberto Rota</text>
+    <text x="520" y="845" font-size="26" fill="#666666">Ph.D. in Bioengineering</text>
+    <text x="520" y="1180" font-size="26" fill="#888888">2023 – 2026</text>
+  </g>
+</svg>

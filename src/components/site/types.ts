@@ -172,6 +172,13 @@ export type Product = {
   /** Rich detail payload shown in the side / bottom sheet. */
   details?: ProductDetails;
   /**
+   * Research only: render this entry as the PhD thesis strip under the
+   * research carousel instead of as a card. Opens the same detail panel.
+   */
+  thesis?: boolean;
+  /** Thesis only: slugs of the research entries it builds on, shown as links. */
+  chapters?: string[];
+  /**
    * Optional slug of a custom detail component registered in
    * `src/components/site/detail-components/registry.ts`.
    * Renders inside the detail panel after the standard `details` block.

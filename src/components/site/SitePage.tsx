@@ -5,6 +5,7 @@ import { Nav } from "./Nav";
 import { Hero } from "./Hero";
 import { Announcements } from "./Announcement";
 import { Section } from "./Section";
+import { ThesisBlock } from "./Thesis";
 import { DetailPanel } from "./DetailPanel";
 import { Contact } from "./Contact";
 import { CustomScrollbar } from "./CustomScrollbar";
@@ -12,7 +13,9 @@ import { bySection, orderedSections, SECTION_FALLBACK_TITLES, loadSiteData } fro
 import type { Product } from "./types";
 
 const data = loadSiteData();
-const grouped = bySection(data.products);
+// The thesis entry renders as its own strip under Research, not as a card.
+const thesis = data.products.find((p) => p.thesis && p.tag === "research") ?? null;
+const grouped = bySection(data.products.filter((p) => p !== thesis));
 const order = orderedSections(data.sections);
 const pinned = data.products.filter((p) => p.pinned && p.link && p.link !== "#");
 const pinnedContacts = data.contacts.filter((c) => c.pinned && c.href);
@@ -60,19 +63,29 @@ export function SitePage() {
             const cfg = data.sections[id] ?? {};
             const items = grouped[id];
             return (
-              <Section
-                key={id}
-                id={id}
-                title={cfg.title ?? SECTION_FALLBACK_TITLES[id]}
-                subtitle={cfg.subtitle}
-                products={items}
-                layout={cfg.layout}
-                cardAspect={cfg.cardAspect}
-                cardFit={cfg.cardFit}
-                cardInset={cfg.cardInset}
-                maxWidth={cfg.maxWidth}
-                onOpenDetail={setActive}
-              />
+              <React.Fragment key={id}>
+                <Section
+                  id={id}
+                  title={cfg.title ?? SECTION_FALLBACK_TITLES[id]}
+                  subtitle={cfg.subtitle}
+                  products={items}
+                  layout={cfg.layout}
+                  cardAspect={cfg.cardAspect}
+                  cardFit={cfg.cardFit}
+                  cardInset={cfg.cardInset}
+                  maxWidth={cfg.maxWidth}
+                  onOpenDetail={setActive}
+                />
+                {id === "research" && thesis ? (
+                  <ThesisBlock
+                    product={thesis}
+                    chapters={(thesis.chapters ?? [])
+                      .map((slug) => data.products.find((p) => p.slug === slug))
+                      .filter((p): p is Product => !!p)}
+                    onOpenDetail={setActive}
+                  />
+                ) : null}
+              </React.Fragment>
             );
           })}
 

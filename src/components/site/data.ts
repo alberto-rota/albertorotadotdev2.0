@@ -458,6 +458,10 @@ export function loadSiteData(): SiteData {
         compact: p.compact === true,
         pinned: p.pinned === true,
         linkOnly: p.linkOnly === true,
+        thesis: p.thesis === true,
+        chapters: Array.isArray(p.chapters)
+          ? (p.chapters.filter((c) => typeof c === "string") as string[])
+          : undefined,
         cardAspect: typeof p.cardAspect === "string" ? p.cardAspect : undefined,
         bento: parseBento(p.bento),
         cardFit:

@@ -1701,6 +1701,37 @@
       }
     },
     {
+      "slug": "phd-thesis",
+      "thesis": true,
+      "chapters": ["unreflect-anything", "scale-em"],
+      "title": "Computer Vision applications for enhanced spatial context awareness in surgical robotics",
+      "subtitle": "PhD Thesis",
+      "description": "Doctoral thesis, Ph.D in Bioengineering at Politecnico di Milano.",
+      "tag": "research",
+      "thumbnail": "/images/thumbnails/phd-thesis.svg",
+      "accent": "#ffffff",
+      "tech": ["Ph.D Bioengineering", "Politecnico di Milano"],
+      "meta": {
+        "venue": "In progress",
+        "year": "2023 — 2026"
+      },
+      "institutions": [
+        { "name": "Politecnico di Milano", "href": "https://www.polimi.it/" }
+      ],
+      "collaborators": [],
+      "actions": [],
+      "details": {
+        "sections": [
+          {
+            "title": "Abstract",
+            "blocks": [
+              { "type": "paragraph", "text": "Coming soon." }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "slug": "ground-control",
       "title": "GroundControl",
       "subtitle": "Monitor your hardware from your terminal, all of it at the same time.",
