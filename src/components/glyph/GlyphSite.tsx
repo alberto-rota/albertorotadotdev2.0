@@ -126,11 +126,7 @@ export function GlyphSite() {
     <DecodeColor.Provider value={decodeRgb}>
       <GlyphBackdrop />
       <CustomScrollbar insetTop={48} />
-      <StatusBar
-        tabs={tabs}
-        clockZone={data.contact.clock?.timeZone}
-        clockCity={data.contact.clock?.city}
-      />
+      <StatusBar tabs={tabs} />
 
       <div className="relative z-10">
         <GlyphHero

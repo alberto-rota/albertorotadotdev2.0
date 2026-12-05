@@ -3,29 +3,21 @@
 import * as React from "react";
 import { motion } from "motion/react";
 import { ScrambleText } from "./ScrambleText";
-import { Caret, useClock } from "./ui";
+import { FileDown } from "lucide-react";
+import { GlyphConnect } from "./GlyphConnect";
 import { pad, scrollToId } from "./core";
 
 export type Tab = { id: string; label: string };
 
 /**
  * The navigation, as a terminal multiplexer's status line: numbered windows
- * on the left, the one in view in inverse video, and a scroll readout and a
- * clock on the right. Number keys jump between windows.
+ * on the left, the one in view in inverse video, and on the right a scroll
+ * readout, the CV and a Connect block that splits into three links. Number keys jump between windows.
  */
-export function StatusBar({
-  tabs,
-  clockZone,
-  clockCity,
-}: {
-  tabs: Tab[];
-  clockZone?: string;
-  clockCity?: string;
-}) {
+export function StatusBar({ tabs }: { tabs: Tab[] }) {
   const [active, setActive] = React.useState<string | null>(null);
   const pctRef = React.useRef<HTMLSpanElement | null>(null);
   const barRef = React.useRef<HTMLSpanElement | null>(null);
-  const clock = useClock(clockZone);
 
   // Scroll spy: the section crossing the upper middle of the viewport.
   React.useEffect(() => {
@@ -136,24 +128,21 @@ export function StatusBar({
           })}
         </ul>
 
-        <div className="hidden shrink-0 items-center gap-3 pl-3 md:flex">
-          <span className="flex items-center gap-2" title="Scrolled">
-            <span ref={barRef} aria-hidden className="text-white/45">··········</span>
-            <span ref={pctRef} className="tabular-nums text-white/80">000%</span>
-          </span>
-          {clock ? (
-            <>
-              <span aria-hidden className="-mr-3 w-[10px] shrink-0 self-stretch bg-white/10 [clip-path:polygon(100%_0,0_50%,100%_100%)]" />
-              <span className="flex h-full items-center gap-1.5 bg-white/10 px-3 text-white/85">
-                {clockCity ? <span className="text-white/45">{clockCity.toLowerCase()}</span> : null}
-                {clock}
-              </span>
-            </>
-          ) : null}
+        <div className="hidden shrink-0 items-center gap-2 px-3 md:flex" title="Scrolled">
+          <span ref={barRef} aria-hidden className="text-white/45">··········</span>
+          <span ref={pctRef} className="tabular-nums text-white/80">000%</span>
         </div>
-        <span className="flex items-center px-2 md:hidden">
-          <Caret className="text-[10px] text-white/80" />
-        </span>
+        <span aria-hidden className="w-[10px] shrink-0 self-stretch bg-white/10 [clip-path:polygon(100%_0,0_50%,100%_100%)] max-sm:bg-white" />
+        <a
+          href="/pdfs/CV_Alberto_Rota.pdf"
+          download
+          data-scramble-host
+          className="hidden shrink-0 items-center gap-2 bg-white/10 px-3 text-white/85 transition-colors hover:bg-white/20 hover:text-white sm:flex"
+        >
+          <FileDown className="h-3.5 w-3.5" aria-hidden />
+          <ScrambleText text="cv" trigger="none" />
+        </a>
+        <GlyphConnect />
       </nav>
     </header>
   );
