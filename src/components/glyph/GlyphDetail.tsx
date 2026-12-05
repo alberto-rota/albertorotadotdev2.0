@@ -348,12 +348,12 @@ export function GlyphDetail({
           />
 
           <div className="flex flex-wrap gap-2">
-            {pdf && !linkHrefs.has(pdf) ? <GlyphButton primary label="pdf" href={pdf} /> : null}
-            {doi && !linkHrefs.has(doi) ? <GlyphButton label="doi" href={doi} /> : null}
+            {pdf && !linkHrefs.has(pdf) ? <GlyphButton primary label="pdf" href={pdf} icon="FileText" /> : null}
+            {doi && !linkHrefs.has(doi) ? <GlyphButton label="doi" href={doi} icon="ExternalLink" /> : null}
             {links.map((a, i) => (
-              <GlyphButton key={i} label={(a.label ?? "link").toLowerCase()} href={a.href} primary={i === 0 && !pdf} />
+              <GlyphButton key={i} label={(a.label ?? "link").toLowerCase()} href={a.href} icon={a.icon} primary={i === 0 && !pdf} />
             ))}
-            {citation ? <GlyphButton label={citeState ?? "cite"} onClick={cite} /> : null}
+            {citation ? <GlyphButton label={citeState ?? "cite"} onClick={cite} icon="Quote" /> : null}
           </div>
 
           {copies.length ? (

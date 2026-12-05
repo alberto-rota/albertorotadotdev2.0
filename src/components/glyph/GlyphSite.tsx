@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { AnimatePresence } from "motion/react";
+import { GlyphBurst, type BurstHandle } from "./GlyphBurst";
 import {
   loadSiteData,
   bySection,
@@ -50,7 +51,7 @@ export function GlyphSite() {
 
   const tabs: Tab[] = React.useMemo(
     () => [
-      { id: "log", label: "log" },
+      { id: "log", label: "news" },
       ...order.map((id) => ({
         id,
         label: (id === "workshop" ? "workshop" : id).toLowerCase(),
@@ -60,7 +61,10 @@ export function GlyphSite() {
     [],
   );
 
-  const open: OpenDetail = React.useCallback((p) => {
+  const burst = React.useRef<BurstHandle | null>(null);
+
+  const open: OpenDetail = React.useCallback((p, origin) => {
+    burst.current?.run(origin);
     setActive(p);
     if (p.slug) history.replaceState(null, "", `#${p.slug}`);
   }, []);
@@ -93,6 +97,7 @@ export function GlyphSite() {
       if (!active) return;
       const i = browsable.indexOf(active);
       const next = browsable[(i + dir + browsable.length) % browsable.length];
+      burst.current?.run({ x: dir > 0 ? window.innerWidth : 0, y: window.innerHeight / 2 });
       setActive(next);
       if (next.slug) history.replaceState(null, "", `#${next.slug}`);
     },
@@ -172,6 +177,7 @@ export function GlyphSite() {
           />
         ) : null}
       </AnimatePresence>
+      <GlyphBurst ref={burst} />
     </DecodeColor.Provider>
   );
 }

@@ -33,8 +33,8 @@ export function GlyphHero({
   const [copied, copy] = useCopy();
 
   const links = [
-    ...contacts.map((c) => ({ key: c.id ?? c.href ?? "", label: (c.label ?? c.id ?? "").toLowerCase(), href: c.href as string })),
-    ...pinned.map((p) => ({ key: p.slug ?? p.title, label: p.title.toLowerCase(), href: p.link as string })),
+    ...contacts.map((c) => ({ key: c.id ?? c.href ?? "", label: (c.label ?? c.id ?? "").toLowerCase(), href: c.href as string, icon: c.icon })),
+    ...pinned.map((p) => ({ key: p.slug ?? p.title, label: p.title.toLowerCase(), href: p.link as string, icon: p.icon ?? p.thumbnail })),
   ];
 
   return (
@@ -75,16 +75,16 @@ export function GlyphHero({
           <GlyphButton
             primary
             label="view work"
-            icon={<span>↓</span>}
+            icon="ArrowDown"
             href="#research"
             onClick={(e) => {
               e.preventDefault();
               scrollToId("research");
             }}
           />
-          <GlyphButton label="cv.pdf" icon={<span>↓</span>} href="/pdfs/CV_Alberto_Rota.pdf" download />
+          <GlyphButton label="cv.pdf" icon="FileDown" href="/pdfs/CV_Alberto_Rota.pdf" download />
           {links.map((l) => (
-            <GlyphButton key={l.key} label={l.label} href={l.href} />
+            <GlyphButton key={l.key} label={l.label} href={l.href} icon={l.icon} />
           ))}
         </div>
 

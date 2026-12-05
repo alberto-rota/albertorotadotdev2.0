@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Icon } from "../site/Icon";
 import { ScrambleText } from "./ScrambleText";
 import { prefersReducedMotion } from "./core";
 
@@ -32,6 +33,7 @@ export function GlyphButton({
   onClick?: (e: React.MouseEvent) => void;
   children?: React.ReactNode;
   label: string;
+  /** A Lucide icon name or image path (as in products.json), or a node. */
   icon?: React.ReactNode;
   primary?: boolean;
   download?: boolean | string;
@@ -53,7 +55,11 @@ export function GlyphButton({
       />
       <span className="relative z-10 inline-flex items-center gap-2 mix-blend-difference text-white">
         <span aria-hidden className="text-white/60">[</span>
-        {icon ? <span aria-hidden className="inline-flex">{icon}</span> : null}
+        {icon ? (
+          <span aria-hidden className="inline-flex shrink-0">
+            {typeof icon === "string" ? <Icon name={icon} size={14} className="h-3.5 w-3.5" /> : icon}
+          </span>
+        ) : null}
         <ScrambleText text={label} trigger="none" duration={0.4} />
         {children}
         {ext ? <span aria-hidden>↗</span> : null}

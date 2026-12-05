@@ -108,6 +108,7 @@ export function GlyphContact({ contact, index }: { contact: ContactSection; inde
                 key={a.label}
                 label={a.label.toLowerCase()}
                 href={a.href}
+                icon={a.icon}
                 primary={a.primary}
                 download={a.download}
               />

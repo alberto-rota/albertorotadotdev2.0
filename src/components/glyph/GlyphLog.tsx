@@ -5,6 +5,7 @@ import type { Announcement } from "../site/types";
 import { AnimatePresence, motion } from "motion/react";
 import { ScrambleText } from "./ScrambleText";
 import { GlyphButton, Rule } from "./ui";
+import { DISPLAY } from "./core";
 
 /** Announcement bodies carry a little HTML (<b>, <br>); keep only that. */
 function safeBody(html: string): string {
@@ -44,7 +45,7 @@ function isoDate(s?: string): string {
  */
 export function GlyphLog({ items }: { items: Announcement[] }) {
   const list = items.filter((a) => a.enabled !== false);
-  const [open, setOpen] = React.useState<number | null>(0);
+  const [closed, setClosed] = React.useState<Set<number>>(() => new Set());
   if (!list.length) return null;
 
   return (
@@ -55,19 +56,32 @@ export function GlyphLog({ items }: { items: Announcement[] }) {
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Rule
-          label="00 / log"
+          label="00 / news"
           right={<span className="text-white/40">tail -n {list.length}</span>}
         />
+        <h2
+          className="mt-5 text-[clamp(40px,5.2vw,68px)] uppercase leading-[0.9] tracking-[0.01em] text-white"
+          style={{ fontFamily: DISPLAY }}
+        >
+          News
+        </h2>
         <ol className="mt-5 border-y border-white/10 font-mono">
           {list.map((a, i) => {
-            const on = open === i;
+            const on = !closed.has(i);
             const accent = a.accent || "#ffffff";
             return (
               <li key={i} className="border-b border-white/10 last:border-b-0">
                 <button
                   type="button"
                   aria-expanded={on}
-                  onClick={() => setOpen(on ? null : i)}
+                  onClick={() =>
+                    setClosed((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(i)) next.delete(i);
+                      else next.add(i);
+                      return next;
+                    })
+                  }
                   className={`group flex w-full items-baseline gap-3 px-2 py-2.5 text-left text-[12.5px] transition-colors duration-300 sm:gap-5 ${
                     on
                       ? "bg-white text-black"
@@ -174,6 +188,7 @@ export function GlyphLog({ items }: { items: Announcement[] }) {
                                     key={k}
                                     label={(x.label ?? "open").toLowerCase()}
                                     href={x.href}
+                                    icon={x.icon}
                                   />
                                 ))}
                             </div>
