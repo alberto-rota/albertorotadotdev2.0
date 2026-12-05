@@ -1,0 +1,106 @@
+"use client";
+
+import * as React from "react";
+import type { Announcement } from "../site/types";
+import { GlyphImage } from "./GlyphImage";
+import { ScrambleText } from "./ScrambleText";
+import { GlyphButton, Rule } from "./ui";
+
+/** Announcement bodies carry a little HTML (<b>, <br>); keep only that. */
+function safeBody(html: string): string {
+  return html
+    .replace(/<(?!\/?(b|strong|i|em|br)\s*\/?>)[^>]*>/gi, "")
+    .replace(/<br\s*\/?>/gi, "<br/>");
+}
+
+const MONTHS: Record<string, string> = {
+  january: "01", february: "02", march: "03", april: "04", may: "05", june: "06",
+  july: "07", august: "08", september: "09", october: "10", november: "11", december: "12",
+};
+
+/** "November 25th 2026" → "2026-11-25"; anything else is shown as written. */
+function isoDate(s?: string): string {
+  if (!s) return "";
+  const m = s.toLowerCase().match(/([a-z]+)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})/);
+  if (!m || !MONTHS[m[1]]) return s;
+  return `${m[3]}-${MONTHS[m[1]]}-${m[2].padStart(2, "0")}`;
+}
+
+/**
+ * News as a log: one dated line per announcement, newest first, that unfolds
+ * in place into the full entry with its picture drawn in glyphs.
+ */
+export function GlyphLog({ items }: { items: Announcement[] }) {
+  const list = items.filter((a) => a.enabled !== false);
+  const [open, setOpen] = React.useState<number | null>(0);
+  if (!list.length) return null;
+
+  return (
+    <section id="log" aria-label="News" className="relative scroll-mt-14 py-14 sm:py-16">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <Rule label="00 / log" right={<span className="text-white/40">tail -n {list.length}</span>} />
+        <ol className="mt-5 border-y border-white/10 font-mono">
+          {list.map((a, i) => {
+            const on = open === i;
+            const accent = a.accent || "#ffffff";
+            return (
+              <li key={i} className="border-b border-white/10 last:border-b-0">
+                <button
+                  type="button"
+                  aria-expanded={on}
+                  onClick={() => setOpen(on ? null : i)}
+                  className={`group flex w-full items-baseline gap-3 px-2 py-2.5 text-left text-[12.5px] transition-colors sm:gap-5 ${
+                    on ? "bg-white text-black" : "text-white/80 hover:bg-white/[0.06]"
+                  }`}
+                >
+                  <span className={`shrink-0 tabular-nums ${on ? "text-black/55" : "text-white/35"}`}>{isoDate(a.dates)}</span>
+                  <span aria-hidden className="shrink-0" style={{ color: on ? "#000" : accent }}>●</span>
+                  <ScrambleText text={a.title ?? a.label ?? ""} className="min-w-0 flex-1 truncate" />
+                  {a.location ? (
+                    <span className={`hidden max-w-[38%] shrink truncate sm:inline ${on ? "text-black/55" : "text-white/35"}`}>@{a.location.toLowerCase()}</span>
+                  ) : null}
+                  <span aria-hidden className="shrink-0 w-4 text-right">{on ? "−" : "+"}</span>
+                </button>
+                {on ? (
+                  <div className="grid gap-5 px-2 pb-6 pt-5 md:grid-cols-[minmax(0,15rem)_1fr] md:gap-8">
+                    {a.image ? (
+                      <GlyphImage
+                        src={a.image}
+                        alt={a.imageAlt ?? ""}
+                        fit={a.imageFit === "contain" ? "contain" : "cover"}
+                        fontSize={6}
+                        className="aspect-square w-full max-w-[15rem] border border-white/10"
+                      />
+                    ) : null}
+                    <div className="min-w-0">
+                      {a.label ? (
+                        <p className="text-[10.5px] uppercase tracking-[0.2em]" style={{ color: accent }}>
+                          {a.label}
+                        </p>
+                      ) : null}
+                      {a.body ? (
+                        <p
+                          className="mt-2 max-w-2xl text-[13px] leading-[1.75] text-white/70 [&_b]:font-normal [&_b]:text-white [&_b]:underline [&_b]:decoration-white/30 [&_b]:underline-offset-4"
+                          dangerouslySetInnerHTML={{ __html: safeBody(a.body) }}
+                        />
+                      ) : null}
+                      {a.actions?.length ? (
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          {a.actions
+                            .filter((x) => x.href)
+                            .map((x, k) => (
+                              <GlyphButton key={k} label={(x.label ?? "open").toLowerCase()} href={x.href} />
+                            ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  );
+}
