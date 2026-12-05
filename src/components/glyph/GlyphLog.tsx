@@ -253,13 +253,12 @@ export function GlyphLog({ items }: { items: Announcement[] }) {
                 aria-selected={on}
                 data-nav-index={i}
                 onClick={() => scrollToIndex(i)}
-                title={a.label || a.title}
-                className={`relative -ml-px flex h-10 max-w-[16rem] shrink-0 items-center gap-2.5 border px-3 text-left font-mono text-[11px] uppercase tracking-[0.12em] transition-colors duration-300 first:ml-0 lg:max-w-none lg:min-w-0 ${
+                className={`relative -ml-px flex min-h-10 w-[13rem] shrink-0 items-center gap-2.5 border px-3 py-2 text-left font-mono text-[11px] uppercase leading-snug tracking-[0.12em] transition-colors duration-300 first:ml-0 lg:w-auto lg:min-w-0 ${
                   on ? "z-10 border-white bg-white text-black" : "border-white/15 text-white/55 hover:bg-white/[0.06] hover:text-white"
                 }`}
               >
                 <span className={`shrink-0 tabular-nums ${on ? "text-black/45" : "text-white/30"}`}>{String(i + 1).padStart(2, "0")}</span>
-                <span className="min-w-0 truncate">{a.label || a.title}</span>
+                <span className="min-w-0 text-balance">{a.label || a.title}</span>
                 <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] transition-opacity duration-300" style={{ background: a.accent || DEFAULT_ACCENT, opacity: on ? 1 : 0.35 }} />
               </button>
             );
