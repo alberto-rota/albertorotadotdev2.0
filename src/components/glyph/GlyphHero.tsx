@@ -4,13 +4,14 @@ import * as React from "react";
 import { GlyphField } from "../site/GlyphField";
 import type { ContactLink, GlyphConfig, Product } from "../site/types";
 import { ScrambleText } from "./ScrambleText";
-import { GlyphButton, Spinner, useCopy } from "./ui";
+import { GlyphButton, useCopy } from "./ui";
 import { scrollToId } from "./core";
 
 const CURL = "curl -L albertorota.dev";
 
 /**
- * The hero is the original glyph field, given the whole first screen. Every
+ * The hero is the original glyph field behind the name, kept short so the
+ * news log shows on the first screen. Every
  * line under the name types itself in, and the links are bracket buttons.
  */
 export function GlyphHero({
@@ -37,11 +38,11 @@ export function GlyphHero({
   ];
 
   return (
-    <section id="top" aria-label="Introduction" className="relative isolate flex min-h-[100svh] flex-col overflow-hidden">
+    <section id="top" aria-label="Introduction" className="relative isolate flex flex-col overflow-hidden">
       <GlyphField className="pointer-events-none absolute inset-0 -z-10" targetRef={nameRef} config={glyph} />
 
-      <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-center px-4 pb-16 pt-24 text-center sm:px-6">
-        <h1 ref={nameRef} className="h-[clamp(84px,11vw,150px)] w-full">
+      <div className="relative mx-auto flex w-full max-w-6xl flex-col items-center justify-center px-4 pb-6 pt-20 text-center sm:px-6 sm:pt-24">
+        <h1 ref={nameRef} className="h-[clamp(70px,8vw,110px)] w-full">
           <span className="sr-only">Alberto Rota</span>
         </h1>
 
@@ -99,15 +100,6 @@ export function GlyphHero({
         </button>
       </div>
 
-      <button
-        type="button"
-        onClick={() => scrollToId("log")}
-        className="mx-auto mb-6 flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.24em] text-white/35 transition-colors hover:text-white"
-      >
-        <Spinner frames={["⠁", "⠂", "⠄", "⡀", "⢀", "⠠", "⠐", "⠈"]} interval={110} />
-        scroll
-        <span aria-hidden>↓</span>
-      </button>
     </section>
   );
 }

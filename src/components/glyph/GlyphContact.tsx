@@ -2,10 +2,9 @@
 
 import * as React from "react";
 import type { ContactSection } from "../site/types";
-import { GlyphTitle } from "./GlyphTitle";
 import { ScrambleText } from "./ScrambleText";
 import { Caret, GlyphButton, Rule, useClock, useCopy } from "./ui";
-import { pad } from "./core";
+import { pad, DISPLAY } from "./core";
 
 /**
  * Contact as a business card drawn in box characters: name, role and
@@ -32,7 +31,9 @@ export function GlyphContact({ contact, index }: { contact: ContactSection; inde
           }
         />
         <div className="mt-5 grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:gap-10">
-          <GlyphTitle text={contact.title.toUpperCase()} />
+          <h2 className="text-[clamp(40px,5.2vw,68px)] uppercase leading-[0.9] tracking-[0.01em] text-white" style={{ fontFamily: DISPLAY }}>
+            {contact.title}
+          </h2>
           {contact.subtitle ? (
             <p className="font-mono text-[12px] text-white/50 md:pb-2">
               <span className="text-white/25">{"// "}</span>

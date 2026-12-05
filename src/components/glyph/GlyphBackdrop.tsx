@@ -153,16 +153,20 @@ export function GlyphBackdrop({ heroId = "top" }: { heroId?: string }) {
 }
 
 const INTERACTIVE = 'a, button, [role="button"], input, textarea, select, label, summary, [data-cursor="hover"]';
+const TAIL_IDLE = "_";
+const TAIL_LINK = "↗";
 
 /**
- * The pointer as a terminal caret: a white block, one character wide,
- * inverting whatever it sits on. Over a
- * link or button it opens into a bracket pair around the cell. Still for a
- * moment, it starts to blink. Fine pointers only.
+ * The pointer as a small square that sits exactly under the pointer, with a
+ * single character trailing behind it on a soft lag. While the pointer moves
+ * the character scrambles through glyphs; when it stops it settles into a
+ * caret. Over a link the square opens into a frame and the character turns
+ * into an arrow. Fine pointers only.
  */
 export function GlyphCursor() {
   const [enabled, setEnabled] = React.useState(false);
-  const ref = React.useRef<HTMLDivElement | null>(null);
+  const dotRef = React.useRef<HTMLDivElement | null>(null);
+  const tailRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
     if (!hasFinePointer()) return;
@@ -170,24 +174,60 @@ export function GlyphCursor() {
   }, []);
 
   React.useEffect(() => {
-    const el = ref.current;
-    if (!enabled || !el) return;
+    const dot = dotRef.current;
+    const tail = tailRef.current;
+    if (!enabled || !dot || !tail) return;
     document.documentElement.classList.add("cursor-none");
-    let idle = 0;
-    const onMove = (e: PointerEvent) => {
-      // Exactly under the pointer, every event: any snapping or easing here
-      // reads as lag.
-      el.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
-      el.style.opacity = "1";
-      el.dataset.idle = "false";
-      window.clearTimeout(idle);
-      idle = window.setTimeout(() => (el.dataset.idle = "true"), 700);
-      const t = e.target as Element | null;
-      el.dataset.hover = t?.closest?.(INTERACTIVE) ? "true" : "false";
+    const still = prefersReducedMotion();
+    let x = -100, y = -100, tx = -100, ty = -100;
+    let raf = 0;
+    let hover = false;
+    let lastMove = 0;
+    let lastSwap = 0;
+
+    const frame = (now: number) => {
+      raf = 0;
+      // Exponential follow: quick to catch up, never overshoots.
+      tx += (x - tx) * 0.2;
+      ty += (y - ty) * 0.2;
+      tail.style.transform = `translate3d(${tx + 12}px, ${ty + 10}px, 0)`;
+      const moving = now - lastMove < 140;
+      if (hover) tail.textContent = TAIL_LINK;
+      else if (moving && !still) {
+        if (now - lastSwap > 45) {
+          tail.textContent = randomGlyph();
+          lastSwap = now;
+        }
+      } else tail.textContent = TAIL_IDLE;
+      tail.dataset.idle = !moving && !hover ? "true" : "false";
+      if (Math.abs(x - tx) > 0.3 || Math.abs(y - ty) > 0.3 || moving) raf = requestAnimationFrame(frame);
     };
-    const onDown = () => (el.dataset.press = "true");
-    const onUp = () => (el.dataset.press = "false");
-    const onLeave = () => (el.style.opacity = "0");
+    const wake = () => {
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+
+    const onMove = (e: PointerEvent) => {
+      x = e.clientX;
+      y = e.clientY;
+      if (tx < -50) {
+        tx = x;
+        ty = y;
+      }
+      lastMove = performance.now();
+      dot.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+      dot.style.opacity = "1";
+      tail.style.opacity = "1";
+      const t = e.target as Element | null;
+      hover = Boolean(t?.closest?.(INTERACTIVE));
+      dot.dataset.hover = hover ? "true" : "false";
+      wake();
+    };
+    const onDown = () => (dot.dataset.press = "true");
+    const onUp = () => (dot.dataset.press = "false");
+    const onLeave = () => {
+      dot.style.opacity = "0";
+      tail.style.opacity = "0";
+    };
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown);
     window.addEventListener("pointerup", onUp);
@@ -195,7 +235,7 @@ export function GlyphCursor() {
     window.addEventListener("blur", onLeave);
     return () => {
       document.documentElement.classList.remove("cursor-none");
-      window.clearTimeout(idle);
+      cancelAnimationFrame(raf);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
       window.removeEventListener("pointerup", onUp);
@@ -206,18 +246,12 @@ export function GlyphCursor() {
 
   if (!enabled) return null;
   return createPortal(
-    <div
-      ref={ref}
-      aria-hidden
-      className="glyph-cursor"
-      data-hover="false"
-      data-idle="false"
-      style={{ width: "8px", height: "15px", opacity: 0 }}
-    >
-      <span className="glyph-cursor__l">[</span>
-      <span className="glyph-cursor__block" />
-      <span className="glyph-cursor__r">]</span>
-    </div>,
+    <>
+      <div ref={dotRef} aria-hidden className="glyph-cursor" data-hover="false" style={{ opacity: 0 }} />
+      <div ref={tailRef} aria-hidden className="glyph-cursor-tail" style={{ opacity: 0 }}>
+        {TAIL_IDLE}
+      </div>
+    </>,
     document.body
   );
 }

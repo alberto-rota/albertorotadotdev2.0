@@ -1,7 +1,13 @@
 "use client";
 
 import * as React from "react";
-import { loadSiteData, bySection, orderedSections, SECTION_FALLBACK_TITLES } from "../site/data";
+import { AnimatePresence } from "motion/react";
+import {
+  loadSiteData,
+  bySection,
+  orderedSections,
+  SECTION_FALLBACK_TITLES,
+} from "../site/data";
 import { CustomScrollbar } from "../site/CustomScrollbar";
 import type { Product, SectionId } from "../site/types";
 import { DecodeColor, DECODE_RGB } from "./core";
@@ -12,21 +18,25 @@ import { GlyphLog } from "./GlyphLog";
 import { GlyphSection, GlyphProfiles, type OpenDetail } from "./GlyphSection";
 import { GlyphContact, GlyphFooter } from "./GlyphContact";
 import { GlyphDetail } from "./GlyphDetail";
-import { GlyphWipe, type WipeHandle } from "./GlyphWipe";
 
 const data = loadSiteData();
 const grouped = bySection(data.products);
 const order = orderedSections(data.sections).filter(
-  (id): id is Exclude<SectionId, "resources"> => id !== "resources" && grouped[id].length > 0
+  (id): id is Exclude<SectionId, "resources"> =>
+    id !== "resources" && grouped[id].length > 0,
 );
-const pinned = data.products.filter((p) => p.pinned && p.link && p.link !== "#");
+const pinned = data.products.filter(
+  (p) => p.pinned && p.link && p.link !== "#",
+);
 const pinnedContacts = data.contacts.filter((c) => c.pinned && c.href);
 /** Products that open a detail view, in page order, for prev / next. */
 const browsable = order.flatMap((id) => grouped[id].filter((p) => !p.linkOnly));
 
 const glyph = data.hero?.glyph;
 const decodeRgb = glyph?.colors.decode ?? DECODE_RGB;
-const email = data.contact.card.channels.find((c) => c.href?.startsWith("mailto:"))?.value;
+const email = data.contact.card.channels.find((c) =>
+  c.href?.startsWith("mailto:"),
+)?.value;
 const location = data.contact.card.channels.find((c) => c.showClock)?.value;
 
 /**
@@ -37,43 +47,45 @@ const location = data.contact.card.channels.find((c) => c.showClock)?.value;
  */
 export function GlyphSite() {
   const [active, setActive] = React.useState<Product | null>(null);
-  const wipe = React.useRef<WipeHandle | null>(null);
 
   const tabs: Tab[] = React.useMemo(
     () => [
       { id: "log", label: "log" },
-      ...order.map((id) => ({ id, label: (id === "workshop" ? "workshop" : id).toLowerCase() })),
+      ...order.map((id) => ({
+        id,
+        label: (id === "workshop" ? "workshop" : id).toLowerCase(),
+      })),
       { id: "contact", label: "contact" },
     ],
-    []
+    [],
   );
 
-  const open: OpenDetail = React.useCallback((p, origin) => {
-    wipe.current?.run(origin, () => {
-      setActive(p);
-      if (p.slug) history.replaceState(null, "", `#${p.slug}`);
-    });
+  const open: OpenDetail = React.useCallback((p) => {
+    setActive(p);
+    if (p.slug) history.replaceState(null, "", `#${p.slug}`);
   }, []);
 
   const close = React.useCallback(() => {
-    wipe.current?.run(undefined, () => {
-      setActive((cur) => {
-        // Land back on the card that was open.
-        if (cur?.slug) {
-          requestAnimationFrame(() => {
-            const el = document.getElementById(cur.slug as string);
-            if (el) {
-              const r = el.getBoundingClientRect();
-              if (r.top < 60 || r.bottom > window.innerHeight) {
-                window.scrollTo({ top: window.scrollY + r.top - 96 });
-              }
+    setActive((cur) => {
+      // Land back on the card that was open.
+      if (cur?.slug) {
+        requestAnimationFrame(() => {
+          const el = document.getElementById(cur.slug as string);
+          if (el) {
+            const r = el.getBoundingClientRect();
+            if (r.top < 60 || r.bottom > window.innerHeight) {
+              window.scrollTo({ top: window.scrollY + r.top - 96 });
             }
-          });
-        }
-        return null;
-      });
-      history.replaceState(null, "", window.location.pathname + window.location.search);
+          }
+        });
+      }
+      return null;
     });
+    history.replaceState(
+      null,
+      "",
+      window.location.pathname + window.location.search,
+    );
   }, []);
 
   const step = React.useCallback(
@@ -81,12 +93,10 @@ export function GlyphSite() {
       if (!active) return;
       const i = browsable.indexOf(active);
       const next = browsable[(i + dir + browsable.length) % browsable.length];
-      wipe.current?.run({ x: dir > 0 ? window.innerWidth : 0, y: window.innerHeight / 2 }, () => {
-        setActive(next);
-        if (next.slug) history.replaceState(null, "", `#${next.slug}`);
-      });
+      setActive(next);
+      if (next.slug) history.replaceState(null, "", `#${next.slug}`);
     },
-    [active]
+    [active],
   );
 
   // Deep links: #slug opens that product.
@@ -111,7 +121,11 @@ export function GlyphSite() {
     <DecodeColor.Provider value={decodeRgb}>
       <GlyphBackdrop />
       <CustomScrollbar />
-      <StatusBar tabs={tabs} clockZone={data.contact.clock?.timeZone} clockCity={data.contact.clock?.city} />
+      <StatusBar
+        tabs={tabs}
+        clockZone={data.contact.clock?.timeZone}
+        clockCity={data.contact.clock?.city}
+      />
 
       <div className="relative z-10">
         <GlyphHero
@@ -147,8 +161,17 @@ export function GlyphSite() {
         <GlyphFooter />
       </div>
 
-      {active ? <GlyphDetail product={active} position={position} onClose={close} onStep={step} /> : null}
-      <GlyphWipe ref={wipe} />
+      <AnimatePresence>
+        {active ? (
+          <GlyphDetail
+            key="detail"
+            product={active}
+            position={position}
+            onClose={close}
+            onStep={step}
+          />
+        ) : null}
+      </AnimatePresence>
     </DecodeColor.Provider>
   );
 }

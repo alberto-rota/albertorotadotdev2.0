@@ -8,12 +8,11 @@ import { resolveCitationPath } from "../site/citation-utils";
 import { InlineText } from "../site/rich-text";
 import { CustomScrollbar } from "../site/CustomScrollbar";
 import { productPath } from "@/lib/site";
-import { GlyphTitle } from "./GlyphTitle";
 import { motion } from "motion/react";
 import { Picture } from "./Picture";
 import { ScrambleText } from "./ScrambleText";
 import { GlyphButton, Rule, useCopy } from "./ui";
-import { pad, prefersReducedMotion } from "./core";
+import { pad, prefersReducedMotion, DISPLAY } from "./core";
 
 const MAX_GLYPH_TITLE = 20;
 
@@ -289,8 +288,12 @@ export function GlyphDetail({
   const linkHrefs = new Set(links.map((a) => a.href));
 
   return (
-    <div
+    <motion.div
       ref={scrollRef}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.22, ease: "easeOut" }}
       role="dialog"
       aria-modal="true"
       aria-label={product.title}
@@ -432,7 +435,9 @@ export function GlyphDetail({
           </p>
           <div className="mt-3">
             {product.title.length <= MAX_GLYPH_TITLE ? (
-              <GlyphTitle key={product.title} text={product.title.toUpperCase()} className="h-[clamp(56px,7vw,96px)]" />
+              <h2 className="text-[clamp(44px,5.6vw,76px)] uppercase leading-[0.9] tracking-[0.01em] text-white" style={{ fontFamily: DISPLAY }}>
+                {product.title}
+              </h2>
             ) : (
               <h2 className="font-mono text-[26px] uppercase leading-tight tracking-[0.04em] text-white sm:text-[32px]">
                 <ScrambleText text={product.title} trigger="mount" duration={1} />
@@ -487,6 +492,6 @@ export function GlyphDetail({
           ) : null}
         </article>
       </motion.div>
-    </div>
+    </motion.div>
   );
 }

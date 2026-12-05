@@ -3,13 +3,12 @@
 import * as React from "react";
 import type { Product, SectionId } from "../site/types";
 import { productExternalHref } from "@/lib/site";
-import { GlyphTitle } from "./GlyphTitle";
 import { motion } from "motion/react";
 import { Picture } from "./Picture";
 import { bindRowWheel } from "../site/scroll-utils";
 import { ScrambleText } from "./ScrambleText";
 import { Corners, Rule } from "./ui";
-import { pad } from "./core";
+import { pad, DISPLAY } from "./core";
 
 export type OpenDetail = (p: Product, origin?: { x: number; y: number }) => void;
 
@@ -218,7 +217,9 @@ export function GlyphSection({
           right={<span className="text-white/40">{pad(products.length)} entries</span>}
         />
         <div className="mt-5 grid items-end gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:gap-10">
-          <GlyphTitle text={title.toUpperCase()} />
+          <h2 className="text-[clamp(40px,5.2vw,68px)] uppercase leading-[0.9] tracking-[0.01em] text-white" style={{ fontFamily: DISPLAY }}>
+            {title}
+          </h2>
           {subtitle ? (
             <p className="font-mono text-[12px] leading-relaxed text-white/50 md:pb-2">
               <span className="text-white/25">{"// "}</span>
