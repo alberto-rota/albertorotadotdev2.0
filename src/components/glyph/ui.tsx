@@ -15,7 +15,8 @@ const btnBase =
   "group/btn relative inline-flex h-9 items-center gap-2 overflow-hidden border px-3 font-mono text-[12px] uppercase tracking-[0.14em] leading-none transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-white";
 
 /**
- * `[ label ]`. Hover sweeps an inverse fill across it and the label re-decodes.
+ * A square button: its icon (or ↗ for an outside link when it has none) and
+ * label. Hover sweeps an inverse fill across it and the label re-decodes.
  */
 export function GlyphButton({
   href,
@@ -54,7 +55,6 @@ export function GlyphButton({
         }`}
       />
       <span className="relative z-10 inline-flex items-center gap-2 mix-blend-difference text-white">
-        <span aria-hidden className="text-white/60">[</span>
         {icon ? (
           <span aria-hidden className="inline-flex shrink-0">
             {typeof icon === "string" ? <Icon name={icon} size={14} className="h-3.5 w-3.5" /> : icon}
@@ -62,8 +62,7 @@ export function GlyphButton({
         ) : null}
         <ScrambleText text={label} trigger="none" duration={0.4} />
         {children}
-        {ext ? <span aria-hidden>↗</span> : null}
-        <span aria-hidden className="text-white/60">]</span>
+        {ext && !icon ? <span aria-hidden>↗</span> : null}
       </span>
     </>
   );
