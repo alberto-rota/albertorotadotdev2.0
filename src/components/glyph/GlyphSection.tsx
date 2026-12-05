@@ -26,12 +26,6 @@ const LOOKS: Record<Exclude<SectionId, "resources">, Look> = {
   designs: { aspect: "", fit: "contain", pad: true },
 };
 
-function metaLine(p: Product): string {
-  const venue = p.meta?.venue;
-  if (venue) return venue;
-  return (p.tech ?? []).slice(0, 1).join("");
-}
-
 export function GlyphCard({
   product,
   index,
@@ -94,12 +88,27 @@ export function GlyphCard({
             </p>
           ) : null}
           <div className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[10.5px] text-white/35">
-            {metaLine(product) && section === "research" ? (
-              <span className="text-white/70">{metaLine(product)}</span>
-            ) : null}
-            {(product.tech ?? []).slice(0, 3).map((t) => (
-              <span key={t}>#{t.toLowerCase().replace(/\s+/g, "-")}</span>
-            ))}
+            {/* The main tag (venue for research, first tech tag for workshop)
+                leads in the product's accent; the rest are dim hashtags. */}
+            {(() => {
+              const tech = product.tech ?? [];
+              const venue = section === "research" ? product.meta?.venue : undefined;
+              const main = venue ?? (section === "workshop" ? tech[0] : undefined);
+              const rest = (venue || !main ? tech : tech.slice(1)).slice(0, 3);
+              return (
+                <>
+                  {main ? (
+                    <span className="inline-flex items-center gap-1.5 uppercase tracking-[0.12em]" style={{ color: accent }}>
+                      <span aria-hidden>■</span>
+                      {main}
+                    </span>
+                  ) : null}
+                  {rest.map((t) => (
+                    <span key={t}>#{t.toLowerCase().replace(/\s+/g, "-")}</span>
+                  ))}
+                </>
+              );
+            })()}
           </div>
         </div>
       </div>
