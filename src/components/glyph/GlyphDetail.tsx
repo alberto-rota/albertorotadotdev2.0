@@ -299,7 +299,7 @@ export function GlyphDetail({
       aria-label={product.title}
       className="no-scrollbar fixed inset-0 z-[80] overflow-y-auto overscroll-contain bg-black"
     >
-      <CustomScrollbar targetRef={scrollRef} zIndex={90} />
+      <CustomScrollbar targetRef={scrollRef} zIndex={90} insetTop={52} />
 
       {/* Title bar */}
       <div className="sticky top-0 z-20 flex h-10 items-stretch border-b border-white/15 bg-black/90 font-mono text-[11.5px] backdrop-blur-sm">

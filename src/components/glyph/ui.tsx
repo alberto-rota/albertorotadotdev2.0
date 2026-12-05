@@ -200,3 +200,116 @@ export function useCopy(): [string | null, (key: string, text: string) => void] 
   }, []);
   return [copied, copy];
 }
+
+/**
+ * A horizontal scrollbar in the glyph language for a sideways scroller: a dotted
+ * track, a solid thumb sized to the visible share, and an `03–05 / 09` style
+ * readout of which items are in view. Drag the thumb or click the track.
+ */
+export function HScrollbar({ targetRef, label }: { targetRef: React.RefObject<HTMLElement | null>; label: string }) {
+  const trackRef = React.useRef<HTMLDivElement | null>(null);
+  const thumbRef = React.useRef<HTMLDivElement | null>(null);
+  const readRef = React.useRef<HTMLSpanElement | null>(null);
+  const [drag, setDrag] = React.useState(false);
+
+  React.useEffect(() => {
+    const el = targetRef.current;
+    const track = trackRef.current;
+    const thumb = thumbRef.current;
+    if (!el || !track || !thumb) return;
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      const share = el.scrollWidth > 0 ? Math.min(1, el.clientWidth / el.scrollWidth) : 1;
+      const w = Math.max(24, share * track.clientWidth);
+      const x = max > 0 ? (el.scrollLeft / max) * (track.clientWidth - w) : 0;
+      thumb.style.width = `${w}px`;
+      thumb.style.transform = `translateX(${x}px)`;
+      track.parentElement!.style.visibility = max > 2 ? "visible" : "hidden";
+      // Which items are (mostly) in view.
+      const kids = Array.from(el.children) as HTMLElement[];
+      const r = el.getBoundingClientRect();
+      const seen = kids
+        .map((k, i) => ({ i, b: k.getBoundingClientRect() }))
+        .filter(({ b }) => b.left >= r.left - b.width * 0.4 && b.right <= r.right + b.width * 0.4)
+        .map(({ i }) => i + 1);
+      if (readRef.current && seen.length) {
+        const p = (n: number) => String(n).padStart(2, "0");
+        const a = seen[0];
+        const b = seen[seen.length - 1];
+        readRef.current.textContent = `${p(a)}${b > a ? `–${p(b)}` : ""} / ${p(kids.length)}`;
+      }
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    ro.observe(track);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
+  }, [targetRef]);
+
+  const scrollToPointer = (clientX: number, grabOffset: number) => {
+    const el = targetRef.current;
+    const track = trackRef.current;
+    const thumb = thumbRef.current;
+    if (!el || !track || !thumb) return;
+    const r = track.getBoundingClientRect();
+    const free = r.width - thumb.offsetWidth;
+    const t = free > 0 ? Math.max(0, Math.min(1, (clientX - r.left - grabOffset) / free)) : 0;
+    el.scrollLeft = t * (el.scrollWidth - el.clientWidth);
+  };
+
+  const onDown = (e: React.PointerEvent) => {
+    const thumb = thumbRef.current;
+    if (!thumb) return;
+    const tr = thumb.getBoundingClientRect();
+    const onThumb = e.clientX >= tr.left && e.clientX <= tr.right;
+    const grab = onThumb ? e.clientX - tr.left : tr.width / 2;
+    const el = targetRef.current;
+    if (el) el.style.scrollSnapType = "none";
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    setDrag(true);
+    scrollToPointer(e.clientX, grab);
+    const move = (ev: PointerEvent) => scrollToPointer(ev.clientX, grab);
+    const up = () => {
+      setDrag(false);
+      if (el) el.style.scrollSnapType = "";
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-3">
+      <span ref={readRef} className="shrink-0 tabular-nums text-white/50" />
+      <div
+        ref={trackRef}
+        aria-hidden
+        title={`${label}: drag to scroll`}
+        onPointerDown={onDown}
+        className="group/hs relative h-5 min-w-0 flex-1 cursor-pointer touch-none"
+      >
+        <div
+          aria-hidden
+          className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 opacity-40"
+          style={{ backgroundImage: "linear-gradient(90deg, #fff 1px, transparent 1px)", backgroundSize: "4px 1px" }}
+        />
+        <div
+          ref={thumbRef}
+          aria-hidden
+          className={`absolute left-0 top-1/2 -translate-y-1/2 transition-[height,background-color] duration-200 ${
+            drag ? "h-[6px] bg-white" : "h-[3px] bg-white/80 group-hover/hs:h-[6px] group-hover/hs:bg-white"
+          }`}
+          style={{ marginTop: 0 }}
+        >
+          <span className="absolute -top-px left-0 h-[calc(100%+2px)] w-px bg-white" />
+          <span className="absolute -top-px right-0 h-[calc(100%+2px)] w-px bg-white" />
+        </div>
+      </div>
+    </div>
+  );
+}

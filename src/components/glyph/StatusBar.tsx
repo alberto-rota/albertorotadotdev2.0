@@ -97,7 +97,7 @@ export function StatusBar({
           <span aria-hidden>◆</span>
           <ScrambleText text="alberto.rota" trigger="mount" duration={0.9} />
         </a>
-        <span aria-hidden className="flex items-center pr-2 text-[22px] leading-none text-white">{"\uE0B0"}</span>
+        <span aria-hidden className="mr-2 w-[10px] shrink-0 self-stretch bg-white [clip-path:polygon(0_0,100%_50%,0_100%)]" />
 
         <ul className="no-scrollbar flex min-w-0 flex-1 items-stretch overflow-x-auto">
           {tabs.map((t, i) => {
@@ -123,9 +123,13 @@ export function StatusBar({
                       transition={{ type: "spring", stiffness: 380, damping: 34 }}
                     />
                   ) : null}
-                  <span className={`relative ${on ? "text-black/50" : "text-white/30"}`}>{i + 1}:</span>
-                  <ScrambleText text={t.label} trigger="mount" delay={0.15 + i * 0.08} className="relative" />
-                  <span aria-hidden className={`relative ${on ? "" : "opacity-0"}`}>*</span>
+                  <span className={`relative ${on ? "text-black/50" : "text-white/40"}`}>
+                    {i + 1}
+                    <span className={on ? "" : "max-sm:hidden"}>:</span>
+                  </span>
+                  {/* On phones only the current tab spells its name; the rest show their number. */}
+                  <ScrambleText text={t.label} trigger="mount" delay={0.15 + i * 0.08} className={`relative ${on ? "" : "max-sm:hidden"}`} />
+                  <span aria-hidden className={`relative ${on ? "" : "opacity-0 max-sm:hidden"}`}>*</span>
                 </a>
               </li>
             );
@@ -139,7 +143,7 @@ export function StatusBar({
           </span>
           {clock ? (
             <>
-              <span aria-hidden className="flex h-full items-center text-[22px] leading-none text-white/10">{"\uE0B2"}</span>
+              <span aria-hidden className="-mr-3 w-[10px] shrink-0 self-stretch bg-white/10 [clip-path:polygon(100%_0,0_50%,100%_100%)]" />
               <span className="flex h-full items-center gap-1.5 bg-white/10 px-3 text-white/85">
                 {clockCity ? <span className="text-white/45">{clockCity.toLowerCase()}</span> : null}
                 {clock}
