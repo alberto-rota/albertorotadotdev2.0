@@ -4,6 +4,7 @@ import * as React from "react";
 import type { Product, SectionId } from "../site/types";
 import { productExternalHref } from "@/lib/site";
 import { GlyphTitle } from "./GlyphTitle";
+import { motion } from "motion/react";
 import { Picture } from "./Picture";
 import { bindRowWheel } from "../site/scroll-utils";
 import { ScrambleText } from "./ScrambleText";
@@ -50,14 +51,18 @@ export function GlyphCard({
   const accent = product.accent || "#ffffff";
 
   return (
-    <article
+    <motion.article
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-10%" }}
+      transition={{ duration: 0.5, delay: Math.min(index * 0.04, 0.3), ease: [0.2, 0.8, 0.2, 1] }}
       id={product.slug || undefined}
       data-scramble-host
       className={`group relative scroll-mt-20 ${fill ? "h-full" : ""}`}
     >
       <Corners />
       <div
-        className={`border border-white/12 bg-black transition-colors duration-200 group-hover:border-white/45 ${
+        className={`border border-white/12 bg-black transition-colors duration-300 group-hover:border-white/45 ${
           fill ? "flex h-full flex-col" : ""
         }`}
       >
@@ -116,7 +121,7 @@ export function GlyphCard({
           className="absolute inset-0 z-10 focus:outline-none focus-visible:outline-1 focus-visible:outline-white"
         />
       )}
-    </article>
+    </motion.article>
   );
 }
 
@@ -166,7 +171,7 @@ function Row({ products, onOpen }: { products: Product[]; onOpen: OpenDetail }) 
     <div className="mt-8">
       <div
         ref={ref}
-        className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 pt-2 sm:-mx-6 sm:scroll-px-6 sm:gap-5 sm:px-6"
+        className="snap-row no-scrollbar fade-x -mx-4 flex gap-4 overflow-x-auto px-4 pb-2 pt-2 sm:-mx-6 sm:gap-5 sm:px-6"
       >
         {products.map((p, i) => (
           <div key={p.slug ?? p.title} className="w-[78vw] max-w-[340px] shrink-0 snap-start sm:w-[44vw] lg:w-[calc((100%-2.5rem)/3)] lg:max-w-none">

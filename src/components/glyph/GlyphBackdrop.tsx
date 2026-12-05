@@ -2,20 +2,17 @@
 
 import * as React from "react";
 import { createPortal } from "react-dom";
-import { fitCanvas, hasFinePointer, pick, prefersReducedMotion, randomGlyph, rgba, type CellCanvas } from "./core";
+import { fitCanvas, hasFinePointer, prefersReducedMotion, randomGlyph, rgba, type CellCanvas } from "./core";
 
 const FONT = 12;
 const LEVELS = 8;
 const TRAIL_RADIUS = 34;
 const FADE_HALF_LIFE = 0.42;
-const SPARK_RATE = 22; // per second, across the viewport
-const QUIET = ["·", ":", "⠂", "⠄", "⠁", "⠈", "╎", "┆", "'", "."];
 
 /**
  * The page behind the page: a fixed field of character cells the size of the
  * viewport. Most of it is dark. The pointer drags a short wake of glyphs
- * behind it that drains away, and a slow scatter of dim marks blinks in and
- * out so the black never quite reads as empty.
+ * behind it that drains away. Nothing runs while the pointer is still.
  *
  * It stays out of the way of the hero (which has its own, brighter field):
  * it fades in once the hero has mostly scrolled past.
@@ -39,7 +36,6 @@ export function GlyphBackdrop({ heroId = "top" }: { heroId?: string }) {
     let last = performance.now();
     let queued: { x: number; y: number } | null = null;
     let prev: { x: number; y: number; t: number } | null = null;
-    let debt = 0;
 
     const build = () => {
       c = fitCanvas(host, canvas, FONT);
@@ -70,30 +66,30 @@ export function GlyphBackdrop({ heroId = "top" }: { heroId?: string }) {
       }
     };
 
-    const heroBottom = () => {
+    // Read the hero's position on scroll only, never inside the frame loop.
+    let vis = 0;
+    const measure = () => {
       const hero = document.getElementById(heroId);
-      return hero ? hero.getBoundingClientRect().bottom : 0;
+      const hb = hero ? hero.getBoundingClientRect().bottom : 0;
+      vis = Math.max(0, Math.min(1, 1 - hb / (window.innerHeight * 0.6)));
+      host.style.opacity = vis.toFixed(3);
     };
+    measure();
 
+    // The loop only runs while there is a trail to draw; otherwise it sleeps.
     const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
+      raf = 0;
       if (!c || document.hidden) return;
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-
-      // Fade in as the hero leaves.
-      const hb = heroBottom();
-      const vis = Math.max(0, Math.min(1, 1 - hb / (c.height * 0.6)));
-      host.style.opacity = vis.toFixed(3);
-      if (vis === 0) return;
-
       const keep = Math.exp((-Math.LN2 / FADE_HALF_LIFE) * dt);
+      let any = false;
       for (let i = 0; i < lit.length; i++) {
         if (!lit[i]) continue;
         lit[i] *= keep;
         if (lit[i] < 0.02) lit[i] = 0;
+        else any = true;
       }
-
       if (queued) {
         const { x, y } = queued;
         queued = null;
@@ -103,18 +99,11 @@ export function GlyphBackdrop({ heroId = "top" }: { heroId?: string }) {
           for (let s = 1; s <= steps; s++) stamp(prev.x + ((x - prev.x) * s) / steps, prev.y + ((y - prev.y) * s) / steps);
         } else stamp(x, y);
         prev = { x, y, t: now };
+        any = true;
       }
-
-      debt += SPARK_RATE * dt;
-      while (debt >= 1) {
-        debt -= 1;
-        const i = (Math.random() * lit.length) | 0;
-        lit[i] = Math.max(lit[i], 0.25 + Math.random() * 0.35);
-        chars[i] = pick(QUIET);
-      }
-
       const { ctx, width, height, cols, cellW, cellH } = c;
       ctx.clearRect(0, 0, width, height);
+      if (!any) return;
       const half = cellH / 2;
       const buckets: number[][] = Array.from({ length: LEVELS }, () => []);
       for (let i = 0; i < lit.length; i++) {
@@ -128,19 +117,31 @@ export function GlyphBackdrop({ heroId = "top" }: { heroId?: string }) {
           ctx.fillText(chars[i], col * cellW, ((i - col) / cols) * cellH + half);
         }
       }
+      raf = requestAnimationFrame(frame);
     };
-    raf = requestAnimationFrame(frame);
+    const wake = () => {
+      if (raf) return;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    };
 
     const onMove = (e: PointerEvent) => {
+      if (vis === 0) return;
       queued = { x: e.clientX, y: e.clientY };
+      wake();
     };
+    window.addEventListener("scroll", measure, { passive: true });
     if (fine) window.addEventListener("pointermove", onMove, { passive: true });
-    const onResize = () => build();
+    const onResize = () => {
+      build();
+      measure();
+    };
     window.addEventListener("resize", onResize);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("resize", onResize);
+      window.removeEventListener("scroll", measure);
     };
   }, [heroId]);
 
@@ -154,8 +155,8 @@ export function GlyphBackdrop({ heroId = "top" }: { heroId?: string }) {
 const INTERACTIVE = 'a, button, [role="button"], input, textarea, select, label, summary, [data-cursor="hover"]';
 
 /**
- * The pointer as a terminal caret: a white block, one cell wide, snapped to
- * the backdrop's character grid and inverting whatever it sits on. Over a
+ * The pointer as a terminal caret: a white block, one character wide,
+ * inverting whatever it sits on. Over a
  * link or button it opens into a bracket pair around the cell. Still for a
  * moment, it starts to blink. Fine pointers only.
  */
@@ -172,20 +173,11 @@ export function GlyphCursor() {
     const el = ref.current;
     if (!enabled || !el) return;
     document.documentElement.classList.add("cursor-none");
-    // Measure the backdrop's cell so the caret lands on its grid.
-    const probe = document.createElement("canvas").getContext("2d");
-    let cw = FONT * 0.6;
-    if (probe) {
-      probe.font = `${FONT}px "Cascadia Code NF", ui-monospace, monospace`;
-      cw = probe.measureText("M").width || cw;
-    }
-    const ch = FONT * 1.22;
-    el.style.width = `${cw}px`;
     let idle = 0;
     const onMove = (e: PointerEvent) => {
-      const x = Math.floor(e.clientX / cw) * cw;
-      const y = Math.floor(e.clientY / ch) * ch;
-      el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      // Exactly under the pointer, every event: any snapping or easing here
+      // reads as lag.
+      el.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0) translate(-50%, -50%)`;
       el.style.opacity = "1";
       el.dataset.idle = "false";
       window.clearTimeout(idle);
@@ -220,7 +212,7 @@ export function GlyphCursor() {
       className="glyph-cursor"
       data-hover="false"
       data-idle="false"
-      style={{ width: `${FONT * 0.6}px`, height: `${FONT * 1.22}px`, opacity: 0 }}
+      style={{ width: "8px", height: "15px", opacity: 0 }}
     >
       <span className="glyph-cursor__l">[</span>
       <span className="glyph-cursor__block" />

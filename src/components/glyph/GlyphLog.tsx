@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import type { Announcement } from "../site/types";
+import { AnimatePresence, motion } from "motion/react";
 import { Picture } from "./Picture";
 import { ScrambleText } from "./ScrambleText";
 import { GlyphButton, Rule } from "./ui";
@@ -49,7 +50,7 @@ export function GlyphLog({ items }: { items: Announcement[] }) {
                   type="button"
                   aria-expanded={on}
                   onClick={() => setOpen(on ? null : i)}
-                  className={`group flex w-full items-baseline gap-3 px-2 py-2.5 text-left text-[12.5px] transition-colors sm:gap-5 ${
+                  className={`group flex w-full items-baseline gap-3 px-2 py-2.5 text-left text-[12.5px] transition-colors duration-300 sm:gap-5 ${
                     on ? "bg-white text-black" : "text-white/80 hover:bg-white/[0.06]"
                   }`}
                 >
@@ -61,7 +62,16 @@ export function GlyphLog({ items }: { items: Announcement[] }) {
                   ) : null}
                   <span aria-hidden className="shrink-0 w-4 text-right">{on ? "−" : "+"}</span>
                 </button>
+                <AnimatePresence initial={false}>
                 {on ? (
+                  <motion.div
+                    key="body"
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
+                    className="overflow-hidden"
+                  >
                   <div className="grid gap-5 px-2 pb-6 pt-5 md:grid-cols-[minmax(0,15rem)_1fr] md:gap-8">
                     {a.image ? (
                       <Picture
@@ -94,7 +104,9 @@ export function GlyphLog({ items }: { items: Announcement[] }) {
                       ) : null}
                     </div>
                   </div>
+                  </motion.div>
                 ) : null}
+                </AnimatePresence>
               </li>
             );
           })}

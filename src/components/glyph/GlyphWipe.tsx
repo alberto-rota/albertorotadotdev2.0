@@ -9,9 +9,9 @@ export type WipeHandle = {
 };
 
 const FONT = 14;
-const IN = 0.26; // seconds for the front to reach the far corner
-const HOLD = 0.06;
-const OUT = 0.3; // spread of the dissolve
+const IN = 0.16; // seconds for the front to reach the far corner
+const HOLD = 0.02;
+const OUT = 0.22; // spread of the dissolve
 
 /**
  * The transition between the page and a detail view. A front of decoding

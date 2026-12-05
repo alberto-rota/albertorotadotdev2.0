@@ -9,6 +9,7 @@ import { InlineText } from "../site/rich-text";
 import { CustomScrollbar } from "../site/CustomScrollbar";
 import { productPath } from "@/lib/site";
 import { GlyphTitle } from "./GlyphTitle";
+import { motion } from "motion/react";
 import { Picture } from "./Picture";
 import { ScrambleText } from "./ScrambleText";
 import { GlyphButton, Rule, useCopy } from "./ui";
@@ -324,7 +325,13 @@ export function GlyphDetail({
         </button>
       </div>
 
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14 lg:py-14">
+      <motion.div
+        key={product.slug ?? product.title}
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }}
+        className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14 lg:py-14"
+      >
         {/* Left: picture, links, facts */}
         <aside className="space-y-6 lg:sticky lg:top-16 lg:self-start">
           <Picture
@@ -479,7 +486,7 @@ export function GlyphDetail({
             </p>
           ) : null}
         </article>
-      </div>
+      </motion.div>
     </div>
   );
 }

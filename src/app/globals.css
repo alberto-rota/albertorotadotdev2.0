@@ -400,6 +400,7 @@ button, a {
   position: absolute;
   inset: 0;
   background: #fff;
+  transition: inset 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .glyph-cursor[data-idle="true"] .glyph-cursor__block {
   animation: glyph-blink 1.06s steps(1, end) infinite;
@@ -411,16 +412,16 @@ button, a {
 .glyph-cursor__r {
   position: absolute;
   top: 50%;
-  font: 15px/1 "Cascadia Code NF", ui-monospace, monospace;
+  font: 16px/1 "Cascadia Code NF", ui-monospace, monospace;
   color: #fff;
   opacity: 0;
   transform: translateY(-52%);
-  transition: opacity 90ms linear, left 90ms steps(2, end), right 90ms steps(2, end);
+  transition: opacity 160ms ease-out, left 200ms cubic-bezier(0.2, 0.8, 0.2, 1), right 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .glyph-cursor__l { left: 0; }
 .glyph-cursor__r { right: 0; }
-.glyph-cursor[data-hover="true"] .glyph-cursor__l { opacity: 1; left: -11px; }
-.glyph-cursor[data-hover="true"] .glyph-cursor__r { opacity: 1; right: -11px; }
+.glyph-cursor[data-hover="true"] .glyph-cursor__l { opacity: 1; left: -13px; }
+.glyph-cursor[data-hover="true"] .glyph-cursor__r { opacity: 1; right: -13px; }
 .glyph-cursor[data-hover="true"] .glyph-cursor__block { inset: 70% 0 0 0; }
 
 .glyph-caret {

@@ -14,8 +14,7 @@ const btnBase =
   "group/btn relative inline-flex h-9 items-center gap-2 overflow-hidden border px-3 font-mono text-[12px] uppercase tracking-[0.14em] leading-none transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-white";
 
 /**
- * `[ label ]`. Hover sweeps an inverse fill across it in hard steps, a cell
- * at a time, and the label re-decodes.
+ * `[ label ]`. Hover sweeps an inverse fill across it and the label re-decodes.
  */
 export function GlyphButton({
   href,
@@ -48,7 +47,7 @@ export function GlyphButton({
     <>
       <span
         aria-hidden
-        className={`absolute inset-0 origin-left scale-x-0 transition-transform duration-300 [transition-timing-function:steps(12,end)] group-hover/btn:scale-x-100 ${
+        className={`absolute inset-0 origin-left scale-x-0 transition-transform duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] group-hover/btn:scale-x-100 ${
           primary ? "bg-black" : "bg-white"
         }`}
       />

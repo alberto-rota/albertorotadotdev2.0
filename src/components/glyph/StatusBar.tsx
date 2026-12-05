@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { motion } from "motion/react";
 import { ScrambleText } from "./ScrambleText";
 import { Caret, useClock } from "./ui";
 import { pad, scrollToId } from "./core";
@@ -110,13 +111,21 @@ export function StatusBar({
                     scrollToId(t.id);
                   }}
                   aria-current={on ? "true" : undefined}
-                  className={`flex items-center gap-1.5 whitespace-nowrap px-2.5 transition-colors sm:px-3 ${
-                    on ? "bg-white/90 text-black" : "hover:bg-white/10 hover:text-white"
+                  className={`relative flex items-center gap-1.5 whitespace-nowrap px-2.5 transition-colors duration-300 sm:px-3 ${
+                    on ? "text-black" : "hover:bg-white/10 hover:text-white"
                   }`}
                 >
-                  <span className={on ? "text-black/50" : "text-white/30"}>{i + 1}:</span>
-                  <ScrambleText text={t.label} trigger="mount" delay={0.15 + i * 0.08} />
-                  <span aria-hidden className={on ? "" : "opacity-0"}>*</span>
+                  {on ? (
+                    <motion.span
+                      layoutId="status-tab"
+                      aria-hidden
+                      className="absolute inset-0 bg-white/90"
+                      transition={{ type: "spring", stiffness: 380, damping: 34 }}
+                    />
+                  ) : null}
+                  <span className={`relative ${on ? "text-black/50" : "text-white/30"}`}>{i + 1}:</span>
+                  <ScrambleText text={t.label} trigger="mount" delay={0.15 + i * 0.08} className="relative" />
+                  <span aria-hidden className={`relative ${on ? "" : "opacity-0"}`}>*</span>
                 </a>
               </li>
             );
