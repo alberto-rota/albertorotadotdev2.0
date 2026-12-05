@@ -4,7 +4,8 @@ import * as React from "react";
 import type { Product, SectionId } from "../site/types";
 import { productExternalHref } from "@/lib/site";
 import { GlyphTitle } from "./GlyphTitle";
-import { GlyphImage } from "./GlyphImage";
+import { Picture } from "./Picture";
+import { bindRowWheel } from "../site/scroll-utils";
 import { ScrambleText } from "./ScrambleText";
 import { Corners, Rule } from "./ui";
 import { pad } from "./core";
@@ -12,34 +13,17 @@ import { pad } from "./core";
 export type OpenDetail = (p: Product, origin?: { x: number; y: number }) => void;
 
 type Look = {
-  grid: string;
   aspect: string;
   fit: "cover" | "contain";
-  invert: boolean;
-  fontSize: number;
-  imgClassName?: string;
-  matte?: string;
-  inset?: number;
-  screen?: boolean;
+  top?: boolean;
+  pad?: boolean;
 };
 
-/** How each section's pictures turn into glyphs. */
+/** How each section frames its pictures (the original site's layouts). */
 const LOOKS: Record<Exclude<SectionId, "resources">, Look> = {
-  // First pages of papers: white paper, so the ink becomes the glyphs.
-  research: { grid: "sm:grid-cols-2 lg:grid-cols-3", aspect: "aspect-[4/5]", fit: "cover", invert: true, fontSize: 7 },
-  // Screen recordings, mostly dark terminals: drawn as they are, and they play.
-  workshop: { grid: "sm:grid-cols-2 lg:grid-cols-3", aspect: "aspect-[16/10]", fit: "cover", invert: false, fontSize: 7, screen: true },
-  // Logos with transparent backgrounds, ink on white.
-  designs: {
-    grid: "sm:grid-cols-2 lg:grid-cols-4",
-    aspect: "aspect-square",
-    fit: "contain",
-    invert: true,
-    fontSize: 7,
-    imgClassName: "p-6",
-    matte: "auto",
-    inset: 24,
-  },
+  research: { aspect: "aspect-[4/5]", fit: "cover", top: true },
+  workshop: { aspect: "aspect-[16/9]", fit: "cover" },
+  designs: { aspect: "", fit: "contain", pad: true },
 };
 
 function metaLine(p: Product): string {
@@ -60,7 +44,7 @@ export function GlyphCard({
   onOpen: OpenDetail;
 }) {
   const look = LOOKS[section];
-  const [hover, setHover] = React.useState(false);
+  const fill = section === "designs";
   const ext = productExternalHref(product);
   const linkOnly = product.linkOnly && ext;
   const accent = product.accent || "#ffffff";
@@ -69,12 +53,14 @@ export function GlyphCard({
     <article
       id={product.slug || undefined}
       data-scramble-host
-      onPointerEnter={() => setHover(true)}
-      onPointerLeave={() => setHover(false)}
-      className="group relative scroll-mt-20"
+      className={`group relative scroll-mt-20 ${fill ? "h-full" : ""}`}
     >
       <Corners />
-      <div className="border border-white/12 bg-black transition-colors duration-200 group-hover:border-white/45">
+      <div
+        className={`border border-white/12 bg-black transition-colors duration-200 group-hover:border-white/45 ${
+          fill ? "flex h-full flex-col" : ""
+        }`}
+      >
         <div className="flex h-7 items-center justify-between gap-3 border-b border-white/10 px-2.5 font-mono text-[10.5px] text-white/40">
           <span className="flex min-w-0 items-center gap-2">
             <span aria-hidden style={{ color: accent }}>■</span>
@@ -84,18 +70,13 @@ export function GlyphCard({
           <span className="shrink-0 truncate text-right">{product.meta?.year ?? ""}</span>
         </div>
 
-        <GlyphImage
+        <Picture
           src={product.thumbnail}
           alt={product.title}
           fit={look.fit}
-          invert={look.invert}
-          fontSize={look.fontSize}
-          active={hover}
-          className={`w-full ${look.aspect}`}
-          imgClassName={look.imgClassName}
-          matte={look.matte}
-          inset={look.inset}
-          screen={look.screen}
+          top={look.top}
+          pad={look.pad}
+          className={`w-full ${fill ? "min-h-0 flex-1" : look.aspect}`}
         />
 
         <div className="border-t border-white/10 p-3">
@@ -139,6 +120,75 @@ export function GlyphCard({
   );
 }
 
+/**
+ * The research row: cards side by side that scroll horizontally, snapping to
+ * each card, with `[←] [→]` keys and a character progress track under it.
+ * A vertical wheel over it still scrolls the page.
+ */
+function Row({ products, onOpen }: { products: Product[]; onOpen: OpenDetail }) {
+  const ref = React.useRef<HTMLDivElement | null>(null);
+  const trackRef = React.useRef<HTMLSpanElement | null>(null);
+  const [edges, setEdges] = React.useState({ left: false, right: true });
+
+  React.useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const TRACK = 32;
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      setEdges({ left: el.scrollLeft > 4, right: el.scrollLeft < max - 4 });
+      if (trackRef.current) {
+        // A window of block characters showing which slice of the row is in view.
+        const span = Math.max(1, Math.round((el.clientWidth / el.scrollWidth) * TRACK));
+        const at = max > 0 ? Math.round((el.scrollLeft / max) * (TRACK - span)) : 0;
+        trackRef.current.textContent = "─".repeat(at) + "━".repeat(span) + "─".repeat(Math.max(0, TRACK - span - at));
+      }
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    const unbind = bindRowWheel(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      ro.disconnect();
+      unbind();
+    };
+  }, [products.length]);
+
+  const step = (dir: -1 | 1) => {
+    const el = ref.current;
+    if (el) el.scrollBy({ left: dir * Math.max(280, el.clientWidth * 0.8), behavior: "smooth" });
+  };
+  const key = "border border-white/25 px-2.5 py-1 font-mono text-[12px] text-white/80 transition-colors hover:bg-white hover:text-black disabled:pointer-events-none disabled:opacity-25";
+
+  return (
+    <div className="mt-8">
+      <div
+        ref={ref}
+        className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 pt-2 sm:-mx-6 sm:scroll-px-6 sm:gap-5 sm:px-6"
+      >
+        {products.map((p, i) => (
+          <div key={p.slug ?? p.title} className="w-[78vw] max-w-[340px] shrink-0 snap-start sm:w-[44vw] lg:w-[calc((100%-2.5rem)/3)] lg:max-w-none">
+            <GlyphCard product={p} index={i} section="research" onOpen={onOpen} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 flex items-center justify-between gap-4 font-mono text-[11px] text-white/35">
+        <span ref={trackRef} aria-hidden className="overflow-hidden whitespace-nowrap" />
+        <span className="flex gap-2">
+          <button type="button" onClick={() => step(-1)} disabled={!edges.left} className={key} aria-label="Scroll research left">
+            ←
+          </button>
+          <button type="button" onClick={() => step(1)} disabled={!edges.right} className={key} aria-label="Scroll research right">
+            →
+          </button>
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export function GlyphSection({
   id,
   index,
@@ -155,7 +205,6 @@ export function GlyphSection({
   onOpen: OpenDetail;
 }) {
   if (!products.length) return null;
-  const look = LOOKS[id];
   return (
     <section id={id} aria-label={title} className="relative scroll-mt-14 py-14 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -172,11 +221,29 @@ export function GlyphSection({
             </p>
           ) : null}
         </div>
-        <div className={`mt-8 grid gap-4 sm:gap-5 ${look.grid}`}>
-          {products.map((p, i) => (
-            <GlyphCard key={p.slug ?? p.title} product={p} index={i} section={id} onOpen={onOpen} />
-          ))}
-        </div>
+        {id === "research" ? (
+          <Row products={products} onOpen={onOpen} />
+        ) : id === "designs" ? (
+          /* Bento: six columns on fixed-height rows, each tile sized by its
+             product's `bento: { cols, rows }`, as on the original page. */
+          <div className="mt-8 grid grid-flow-dense auto-rows-[260px] grid-cols-1 gap-4 sm:gap-5 md:auto-rows-[clamp(190px,19vw,250px)] md:grid-cols-6">
+            {products.map((p, i) => (
+              <div
+                key={p.slug ?? p.title}
+                className="min-h-0 md:[grid-column:span_var(--bento-cols)] md:[grid-row:span_var(--bento-rows)]"
+                style={{ "--bento-cols": p.bento?.cols ?? 1, "--bento-rows": p.bento?.rows ?? 1 } as React.CSSProperties}
+              >
+                <GlyphCard product={p} index={i} section={id} onOpen={onOpen} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-8 grid gap-4 sm:gap-5 md:grid-cols-2">
+            {products.map((p, i) => (
+              <GlyphCard key={p.slug ?? p.title} product={p} index={i} section={id} onOpen={onOpen} />
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );

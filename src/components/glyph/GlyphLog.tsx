@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import type { Announcement } from "../site/types";
-import { GlyphImage } from "./GlyphImage";
+import { Picture } from "./Picture";
 import { ScrambleText } from "./ScrambleText";
 import { GlyphButton, Rule } from "./ui";
 
@@ -64,11 +64,10 @@ export function GlyphLog({ items }: { items: Announcement[] }) {
                 {on ? (
                   <div className="grid gap-5 px-2 pb-6 pt-5 md:grid-cols-[minmax(0,15rem)_1fr] md:gap-8">
                     {a.image ? (
-                      <GlyphImage
+                      <Picture
                         src={a.image}
                         alt={a.imageAlt ?? ""}
                         fit={a.imageFit === "contain" ? "contain" : "cover"}
-                        fontSize={6}
                         className="aspect-square w-full max-w-[15rem] border border-white/10"
                       />
                     ) : null}

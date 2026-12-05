@@ -9,7 +9,7 @@ import { InlineText } from "../site/rich-text";
 import { CustomScrollbar } from "../site/CustomScrollbar";
 import { productPath } from "@/lib/site";
 import { GlyphTitle } from "./GlyphTitle";
-import { GlyphImage } from "./GlyphImage";
+import { Picture } from "./Picture";
 import { ScrambleText } from "./ScrambleText";
 import { GlyphButton, Rule, useCopy } from "./ui";
 import { pad, prefersReducedMotion } from "./core";
@@ -96,12 +96,10 @@ function Table({ block, accent }: { block: Extract<DetailBlock, { type: "table" 
 function Figure({ src, alt, caption, contain }: { src: string; alt?: string; caption?: string; contain?: boolean }) {
   return (
     <figure>
-      <GlyphImage
+      <Picture
         src={src}
         alt={alt ?? caption ?? ""}
-        settle
         fit={contain ? "contain" : "cover"}
-        fontSize={7}
         className={`w-full border border-white/10 ${contain ? "aspect-[16/10]" : "aspect-[16/9]"}`}
       />
       {caption ? (
@@ -329,19 +327,14 @@ export function GlyphDetail({
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14 lg:py-14">
         {/* Left: picture, links, facts */}
         <aside className="space-y-6 lg:sticky lg:top-16 lg:self-start">
-          <GlyphImage
+          <Picture
             key={product.thumbnail}
             src={product.thumbnail}
             alt={product.title}
-            settle
-            invert={product.tag !== "workshop"}
             fit={product.tag === "designs" ? "contain" : "cover"}
-            fontSize={7}
+            top={product.tag === "research"}
+            pad={product.tag === "designs"}
             className={`w-full border border-white/15 ${product.tag === "research" ? "aspect-[4/5]" : product.tag === "designs" ? "aspect-square" : "aspect-[16/10]"}`}
-            imgClassName={product.tag === "designs" ? "p-8" : ""}
-            matte={product.tag === "designs" ? "auto" : undefined}
-            inset={product.tag === "designs" ? 32 : 0}
-            screen={product.tag === "workshop"}
           />
 
           <div className="flex flex-wrap gap-2">

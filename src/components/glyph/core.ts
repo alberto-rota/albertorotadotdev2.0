@@ -19,22 +19,6 @@ export { GLYPHS };
 /** Dense "computing" characters a cell cycles through while it decodes. */
 export const DECODE = [..."01#%&@$*+=<>/\\|⣿⡿⣷⣯⣟⢿░▒╳╬"];
 
-/**
- * Characters by visual weight, light to heavy, for turning an image into
- * glyphs. Each level offers a few interchangeable characters so a cell can
- * churn without changing how bright it reads.
- */
-export const DENSITY: string[][] = [
-  [" "],
-  ["·", ".", "⠁", "⠂", "⠄", "⠈"],
-  [":", "-", "⠃", "⠆", "⠘", "⠰", "'"],
-  ["=", "+", "⠇", "⠖", "⠸", "~", "÷"],
-  ["*", "x", "⠧", "⠶", "⠼", "¤", "o"],
-  ["%", "#", "⠷", "⡷", "⢾", "&", "§"],
-  ["@", "B", "⣷", "⣯", "⣟", "⢿", "&"],
-  ["⣿", "@", "#", "W", "M", "8"],
-];
-
 /** Default decode colour; the page overrides it from `hero.glyph.colors.decode`. */
 export const DECODE_RGB: Rgb = [255, 0, 0];
 
