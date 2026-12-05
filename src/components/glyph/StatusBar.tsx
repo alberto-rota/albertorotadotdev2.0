@@ -84,12 +84,11 @@ export function StatusBar({ tabs }: { tabs: Tab[] }) {
             e.preventDefault();
             window.scrollTo({ top: 0, behavior: "smooth" });
           }}
-          className="flex shrink-0 items-center gap-2 bg-white px-3 text-black"
+          className="mr-1 flex shrink-0 items-center gap-2 bg-white px-3 text-black"
         >
           <span aria-hidden>◆</span>
           <ScrambleText text="alberto.rota" trigger="mount" duration={0.9} />
         </a>
-        <span aria-hidden className="mr-2 w-[10px] shrink-0 self-stretch bg-white [clip-path:polygon(0_0,100%_50%,0_100%)]" />
 
         <ul className="no-scrollbar flex min-w-0 flex-1 items-stretch overflow-x-auto">
           {tabs.map((t, i) => {
@@ -132,7 +131,6 @@ export function StatusBar({ tabs }: { tabs: Tab[] }) {
           <span ref={barRef} aria-hidden className="text-white/45">··········</span>
           <span ref={pctRef} className="tabular-nums text-white/80">000%</span>
         </div>
-        <span aria-hidden className="w-[10px] shrink-0 self-stretch bg-white/10 [clip-path:polygon(100%_0,0_50%,100%_100%)] max-sm:bg-white" />
         <a
           href="/pdfs/CV_Alberto_Rota.pdf"
           download
