@@ -98,40 +98,35 @@ export function GlyphCard({
           <p className="mt-1.5 line-clamp-2 min-h-[2lh] font-mono text-[11.5px] leading-relaxed text-white/50">
             {product.subtitle || product.description || ""}
           </p>
-          {product.meta?.venue || product.tech?.length ? (
-            <>
-              {/* One line, always in the same order: the main tag in the product's
-              accent (venue for research, else the first tech tag), then the
-              other tech tags as hashtags, clipped with a fade if they run long. */}
-              <div className="mt-2.5 flex h-4 items-center gap-x-2.5 overflow-hidden whitespace-nowrap font-mono text-[10.5px] text-white/35 [mask-image:linear-gradient(90deg,#000_80%,transparent)]">
-                {(() => {
-                  const tech = product.tech ?? [];
-                  const venue =
-                    section === "research" ? product.meta?.venue : undefined;
-                  const main = venue ?? tech[0];
-                  const rest = (venue ? tech : tech.slice(1)).slice(0, 3);
-                  return (
-                    <>
-                      {main ? (
-                        <span
-                          className="inline-flex shrink-0 items-center gap-1.5 uppercase tracking-[0.12em]"
-                          style={{ color: accent }}
-                        >
-                          <span aria-hidden>■</span>
-                          {main}
-                        </span>
-                      ) : null}
-                      {rest.map((t) => (
-                        <span key={t} className="shrink-0">
-                          #{t.toLowerCase().replace(/\s+/g, "-")}
-                        </span>
-                      ))}
-                    </>
-                  );
-                })()}
-              </div>
-            </>
-          ) : null}
+          {(() => {
+            // Two fixed rows under the subtitle, so the main tag sits at the
+            // same height in every card: the main tag in the product's accent
+            // (venue for research, else the first tech tag), and below it the
+            // other tech tags as hashtags, faded at the edge if they run long.
+            const tech = product.tech ?? [];
+            const venue = section === "research" ? product.meta?.venue : undefined;
+            const main = venue ?? tech[0];
+            const rest = venue ? tech : tech.slice(1);
+            if (!main) return null;
+            return (
+              <>
+                <p
+                  className="mt-2.5 flex h-4 items-center gap-1.5 truncate font-mono text-[10.5px] uppercase tracking-[0.12em]"
+                  style={{ color: accent }}
+                >
+                  <span aria-hidden>■</span>
+                  <span className="truncate">{main}</span>
+                </p>
+                <p className="mt-1 flex h-4 items-center gap-x-2.5 overflow-hidden whitespace-nowrap font-mono text-[10.5px] text-white/35 [mask-image:linear-gradient(90deg,#000_85%,transparent)]">
+                  {rest.map((t) => (
+                    <span key={t} className="shrink-0">
+                      #{t.toLowerCase().replace(/\s+/g, "-")}
+                    </span>
+                  ))}
+                </p>
+              </>
+            );
+          })()}
         </div>
       </div>
 
