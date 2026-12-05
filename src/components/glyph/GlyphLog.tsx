@@ -5,7 +5,7 @@ import { motion } from "motion/react";
 import { Calendar, MapPin } from "lucide-react";
 import type { Announcement } from "../site/types";
 import { bindRowWheel } from "../site/scroll-utils";
-import { DISPLAY, hexToRgb, rgba } from "./core";
+import { DISPLAY } from "./core";
 import { GlyphButton, Rule } from "./ui";
 
 /** Announcement bodies carry a little HTML (<b>, <br>); keep only that. */
@@ -16,7 +16,6 @@ function safeBody(html: string): string {
 }
 
 const DEFAULT_ACCENT = "#34d399";
-const accentOf = (a: Announcement) => hexToRgb(a.accent || DEFAULT_ACCENT);
 
 /**
  * The picture fills the column it is given (a fixed-height banner when
@@ -124,16 +123,6 @@ function NewsCard({ a }: { a: Announcement }) {
   );
 }
 
-/** Fractional slide position, so the tab marker can follow a swipe. */
-function progressOf(el: HTMLElement): number {
-  const a = el.children[0] as HTMLElement | undefined;
-  const b = el.children[1] as HTMLElement | undefined;
-  if (!a || !b) return 0;
-  const stride = b.offsetLeft - a.offsetLeft;
-  const first = a.offsetLeft + a.offsetWidth / 2 - el.clientWidth / 2;
-  return stride > 0 ? Math.max(0, (el.scrollLeft - first) / stride) : 0;
-}
-
 function activeIndexOf(el: HTMLElement): number {
   const center = el.scrollLeft + el.clientWidth / 2;
   let best = 0;
@@ -159,8 +148,6 @@ export function GlyphLog({ items }: { items: Announcement[] }) {
   const scrollerRef = React.useRef<HTMLDivElement | null>(null);
   const navRef = React.useRef<HTMLDivElement | null>(null);
   const [active, setActive] = React.useState(0);
-  const [progress, setProgress] = React.useState(0);
-  const [marker, setMarker] = React.useState<{ left: number; width: number } | null>(null);
 
   const scrollToIndex = React.useCallback((i: number, behavior: ScrollBehavior = "smooth") => {
     const el = scrollerRef.current;
@@ -177,7 +164,6 @@ export function GlyphLog({ items }: { items: Announcement[] }) {
     let settle = 0;
     const update = () => {
       setActive(activeIndexOf(el));
-      setProgress(progressOf(el));
       window.clearTimeout(settle);
       settle = window.setTimeout(() => scrollToIndex(activeIndexOf(el)), 160);
     };
@@ -197,109 +183,92 @@ export function GlyphLog({ items }: { items: Announcement[] }) {
     };
   }, [list.length, scrollToIndex]);
 
-  // The rail's accent bar follows the pager continuously.
-  React.useLayoutEffect(() => {
+  // Keep the current tab in view when the strip scrolls (mobile).
+  React.useEffect(() => {
     const nav = navRef.current;
-    if (!nav) return;
-    const tabs = Array.from(nav.querySelectorAll<HTMLElement>("[data-nav-index]"));
-    if (!tabs.length) return;
-    const p = Math.max(0, Math.min(tabs.length - 1, progress));
-    const i = Math.floor(p);
-    const t = p - i;
-    const a = tabs[i];
-    const b = tabs[Math.min(tabs.length - 1, i + 1)];
-    setMarker({ left: a.offsetLeft + (b.offsetLeft - a.offsetLeft) * t, width: a.offsetWidth + (b.offsetWidth - a.offsetWidth) * t });
-    // Keep the active tab in view when the strip itself scrolls (mobile).
-    const cur = tabs[Math.round(p)];
-    if (cur && (cur.offsetLeft < nav.scrollLeft || cur.offsetLeft + cur.offsetWidth > nav.scrollLeft + nav.clientWidth)) {
+    const cur = nav?.querySelector<HTMLElement>(`[data-nav-index="${active}"]`);
+    if (!nav || !cur || nav.scrollWidth <= nav.clientWidth) return;
+    if (cur.offsetLeft < nav.scrollLeft || cur.offsetLeft + cur.offsetWidth > nav.scrollLeft + nav.clientWidth) {
       nav.scrollTo({ left: cur.offsetLeft - 16, behavior: "smooth" });
     }
-  }, [progress, list.length]);
+  }, [active]);
 
   if (!list.length) return null;
-  const p = Math.max(0, Math.min(list.length - 1, progress));
-  const i0 = Math.floor(p);
-  const ca = accentOf(list[i0]);
-  const cb = accentOf(list[Math.min(list.length - 1, i0 + 1)]);
-  const accent: [number, number, number] = [
-    Math.round(ca[0] + (cb[0] - ca[0]) * (p - i0)),
-    Math.round(ca[1] + (cb[1] - ca[1]) * (p - i0)),
-    Math.round(ca[2] + (cb[2] - ca[2]) * (p - i0)),
-  ];
-
   return (
     <section id="log" aria-label="News" className="relative scroll-mt-14 pb-14 pt-4 sm:pb-16 sm:pt-6">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <Rule label="00 / news" right={<span className="text-white/40">{String(list.length).padStart(2, "0")} entries</span>} />
-        <motion.h2
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: "-15%" }}
-          transition={{ duration: 0.5 }}
-          className="mb-6 mt-5 text-[clamp(40px,5.2vw,68px)] uppercase leading-[0.9] tracking-[0.01em] text-white sm:mb-8"
-          style={{ fontFamily: DISPLAY }}
-        >
-          News
-        </motion.h2>
-
-        {/* Tab strip: one tab per entry, an accent bar that follows the pager. */}
-        <div className="flex items-end gap-4 border-b border-white/10">
-          <div ref={navRef} role="tablist" aria-label="All announcements" className="no-scrollbar relative flex min-w-0 flex-1 overflow-x-auto">
-            {list.map((a, i) => {
-              const w = Math.max(0, 1 - Math.abs(progress - i));
-              return (
-                <button
-                  key={i}
-                  type="button"
-                  role="tab"
-                  aria-selected={i === active}
-                  data-nav-index={i}
-                  onClick={() => scrollToIndex(i)}
-                  className="relative inline-flex shrink-0 items-center gap-2 whitespace-nowrap px-3 py-2.5 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors first:pl-0 hover:text-white sm:px-4"
-                  style={{ color: `rgba(255,255,255,${0.38 + 0.62 * w})` }}
-                >
-                  <span aria-hidden style={{ color: rgba(accentOf(a), 0.35 + 0.65 * w) }}>
-                    ●
-                  </span>
-                  {a.label || a.title}
-                </button>
-              );
-            })}
-            <div
-              aria-hidden
-              className="pointer-events-none absolute bottom-0 h-[2px]"
-              style={{ left: marker?.left ?? 0, width: marker?.width ?? 0, background: rgba(accent, 1), opacity: marker ? 1 : 0 }}
-            />
-          </div>
-          <div className="hidden shrink-0 items-center gap-1 pb-1.5 font-mono text-[13px] sm:flex">
+        <div className="mb-6 mt-5 flex items-end justify-between gap-4 sm:mb-7">
+          <motion.h2
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-15%" }}
+            transition={{ duration: 0.5 }}
+            className="text-[clamp(40px,5.2vw,68px)] uppercase leading-[0.9] tracking-[0.01em] text-white"
+            style={{ fontFamily: DISPLAY }}
+          >
+            News
+          </motion.h2>
+          <div className="flex shrink-0 items-center gap-1 pb-1 font-mono text-[13px]">
             <button
               type="button"
               aria-label="Previous announcement"
               onClick={() => scrollToIndex(Math.max(0, active - 1))}
               disabled={active === 0}
-              className="px-2 py-1 text-white/70 transition-colors hover:bg-white hover:text-black disabled:pointer-events-none disabled:opacity-25"
+              className="border border-white/25 px-2.5 py-1 text-white/80 transition-colors hover:bg-white hover:text-black disabled:pointer-events-none disabled:opacity-25"
             >
               ←
             </button>
-            <span className="tabular-nums text-[11px] text-white/40">
-              {String(active + 1).padStart(2, "0")}/{String(list.length).padStart(2, "0")}
+            <span className="px-2 tabular-nums text-[11px] text-white/45">
+              {String(active + 1).padStart(2, "0")} / {String(list.length).padStart(2, "0")}
             </span>
             <button
               type="button"
               aria-label="Next announcement"
               onClick={() => scrollToIndex(Math.min(list.length - 1, active + 1))}
               disabled={active === list.length - 1}
-              className="px-2 py-1 text-white/70 transition-colors hover:bg-white hover:text-black disabled:pointer-events-none disabled:opacity-25"
+              className="border border-white/25 px-2.5 py-1 text-white/80 transition-colors hover:bg-white hover:text-black disabled:pointer-events-none disabled:opacity-25"
             >
               →
             </button>
           </div>
         </div>
+
+        {/* Tabs: one boxed cell per entry, the current one in inverse video
+            with its accent along the bottom. */}
+        <div
+          ref={navRef}
+          role="tablist"
+          aria-label="All announcements"
+          className="no-scrollbar relative -mx-4 flex overflow-x-auto px-4 sm:mx-0 sm:px-0 lg:grid lg:overflow-visible"
+          style={{ gridTemplateColumns: `repeat(${list.length}, minmax(0, 1fr))` }}
+        >
+          {list.map((a, i) => {
+            const on = i === active;
+            return (
+              <button
+                key={i}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                data-nav-index={i}
+                onClick={() => scrollToIndex(i)}
+                className={`relative -ml-px flex min-w-[11rem] shrink-0 items-start gap-2.5 border px-3 py-2.5 text-left font-mono text-[11px] uppercase leading-snug tracking-[0.12em] transition-colors duration-300 first:ml-0 lg:min-w-0 ${
+                  on ? "z-10 border-white bg-white text-black" : "border-white/15 text-white/55 hover:bg-white/[0.06] hover:text-white"
+                }`}
+              >
+                <span className={`shrink-0 tabular-nums ${on ? "text-black/45" : "text-white/30"}`}>{String(i + 1).padStart(2, "0")}</span>
+                <span className="min-w-0">{a.label || a.title}</span>
+                <span aria-hidden className="absolute inset-x-0 bottom-0 h-[3px] transition-opacity duration-300" style={{ background: a.accent || DEFAULT_ACCENT, opacity: on ? 1 : 0.35 }} />
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* The pager is wider than the text column, like the original, and the
-          neighbouring slides peek in at the sides. */}
-      <div className="mx-auto mt-6 max-w-[96rem] sm:mt-8">
+      {/* Slides are as wide as the text column above, centred, with the
+          neighbouring slides peeking in at the sides. */}
+      <div className="mx-auto mt-5 sm:mt-6">
         <div
           ref={scrollerRef}
           className="snap-pager no-scrollbar relative flex gap-4 overflow-x-auto overflow-y-hidden sm:gap-6"
@@ -312,7 +281,7 @@ export function GlyphLog({ items }: { items: Announcement[] }) {
                 role="group"
                 aria-hidden={d !== 0}
                 onClick={() => d !== 0 && scrollToIndex(i)}
-                className={`flex w-[calc(100%-2rem)] shrink-0 snap-center transition-[opacity,filter] duration-300 ease-out first:ml-4 last:mr-4 sm:w-[88%] sm:first:ml-[6%] sm:last:mr-[6%] lg:w-[84%] lg:first:ml-[8%] lg:last:mr-[8%] ${
+                className={`flex w-[calc(100%-2rem)] shrink-0 snap-center transition-[opacity,filter] duration-300 ease-out first:ml-4 last:mr-4 sm:w-[calc(100%-3rem)] sm:first:ml-6 sm:last:mr-6 lg:w-[min(69rem,calc(100%-6rem))] lg:first:ml-[calc((100%-min(69rem,calc(100%-6rem)))/2)] lg:last:mr-[calc((100%-min(69rem,calc(100%-6rem)))/2)] ${
                   d === 0 ? "z-10 opacity-100" : d === 1 ? "cursor-pointer opacity-[0.18] blur-[2px] hover:opacity-[0.3]" : "cursor-pointer opacity-[0.06] blur-[4px]"
                 }`}
               >
