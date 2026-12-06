@@ -12,8 +12,9 @@ function escape(s: string): string {
 /**
  * Text that decodes into place: a front runs left to right, every character
  * ahead of it cycling through glyphs in the decode colour before it lands on
- * its letter. It runs once when the text scrolls into view (or mounts) and
- * again, faster, whenever the pointer enters the nearest link or button.
+ * its letter. By default it only runs, quickly, when the pointer enters the
+ * nearest link or button; "mount" (top of page) and "view" are opt-in so the
+ * page doesn't flicker with glyphs on every scroll.
  *
  * The real text is server rendered and kept in `aria-label`, so the effect is
  * pure decoration: no layout jump in the mono face, nothing for a screen
@@ -24,7 +25,7 @@ export function ScrambleText({
   as: Tag = "span",
   className,
   style,
-  trigger = "view",
+  trigger = "none",
   hover = true,
   duration = 0.7,
   delay = 0,
