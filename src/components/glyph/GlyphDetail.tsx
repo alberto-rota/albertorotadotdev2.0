@@ -107,7 +107,7 @@ function Figure({ src, alt, caption }: { src: string; alt?: string; caption?: st
       />
       {caption ? (
         <figcaption className="mt-2 font-mono text-[11px] leading-relaxed text-white/45">
-          <span className="text-white/25">fig. </span>
+          {/^fig(ure)?\.?\s/i.test(caption) ? null : <span className="text-white/25">fig. </span>}
           <InlineText text={caption} />
         </figcaption>
       ) : null}

@@ -19,9 +19,16 @@ import { GlyphLog } from "./GlyphLog";
 import { GlyphSection, GlyphProfiles, type OpenDetail } from "./GlyphSection";
 import { GlyphContact, GlyphFooter } from "./GlyphContact";
 import { GlyphDetail } from "./GlyphDetail";
+import { GlyphThesis } from "./GlyphThesis";
 
 const data = loadSiteData();
-const grouped = bySection(data.products);
+// The thesis renders as its own panel under the research row, not as a card.
+const thesis =
+  data.products.find((p) => p.thesis && p.tag === "research") ?? null;
+const chapters = (thesis?.chapters ?? [])
+  .map((slug) => data.products.find((p) => p.slug === slug))
+  .filter((p): p is Product => !!p);
+const grouped = bySection(data.products.filter((p) => p !== thesis));
 const order = orderedSections(data.sections).filter(
   (id): id is Exclude<SectionId, "resources"> =>
     id !== "resources" && grouped[id].length > 0,
@@ -33,7 +40,10 @@ const pinnedContacts = data.contacts.filter((c) => c.pinned && c.href);
 /** Products that open a detail view, in page order, for prev / next. */
 /** Marks the history entry `open` pushes for a detail view. */
 const DETAIL_STATE = { glyphDetail: true };
-const browsable = order.flatMap((id) => grouped[id].filter((p) => !p.linkOnly));
+const browsable = order.flatMap((id) => [
+  ...grouped[id].filter((p) => !p.linkOnly),
+  ...(id === "research" && thesis ? [thesis] : []),
+]);
 
 const glyph = data.hero?.glyph;
 const decodeRgb = glyph?.colors.decode ?? DECODE_RGB;
@@ -170,6 +180,11 @@ export function GlyphSite() {
                 subtitle={cfg.subtitle}
                 products={grouped[id]}
                 onOpen={open}
+                after={
+                  id === "research" && thesis ? (
+                    <GlyphThesis product={thesis} chapters={chapters} onOpen={open} />
+                  ) : undefined
+                }
               />
             );
           })}

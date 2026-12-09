@@ -28,9 +28,9 @@ function NewsImage({ a }: { a: Announcement }) {
   const contain = Boolean(a.imageAspect) || a.imageFit === "contain";
   return (
     <div
-      className={`relative overflow-hidden border border-white/10 bg-black max-[639px]:h-52 min-[640px]:max-[899px]:h-64 min-[900px]:min-h-[22rem] ${
+      className={`relative overflow-hidden border border-white/10 bg-black max-[639px]:h-40 min-[640px]:max-[899px]:h-48 min-[900px]:h-[15rem] ${
         a.imageAspect
-          ? "mx-auto max-w-full min-[900px]:mx-0 min-[900px]:max-w-[45%] min-[900px]:shrink-0 min-[900px]:self-stretch"
+          ? "mx-auto max-w-full min-[900px]:mx-0 min-[900px]:max-w-[36%] min-[900px]:shrink-0 min-[900px]:self-stretch"
           : "w-full"
       }`}
       style={a.imageAspect ? { aspectRatio: a.imageAspect } : undefined}
@@ -65,13 +65,13 @@ function NewsCard({ a }: { a: Announcement }) {
   ) : null;
 
   return (
-    <article className="relative flex h-full min-h-[280px] w-full flex-col border border-white/12 bg-black sm:min-h-[320px] min-[900px]:min-h-[26rem]">
+    <article className="relative flex h-full min-h-[220px] w-full flex-col border border-white/12 bg-black sm:min-h-[240px] min-[900px]:min-h-[17rem]">
       <div
-        className={`relative grid flex-1 grid-cols-[minmax(0,1fr)] gap-5 p-5 sm:p-7 ${
+        className={`relative grid flex-1 grid-cols-[minmax(0,1fr)] gap-4 p-4 sm:p-6 ${
           hasImage
             ? a.imageAspect
               ? "grid-rows-[auto_1fr] min-[900px]:flex min-[900px]:gap-8"
-              : "grid-rows-[auto_1fr] min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] min-[900px]:grid-rows-1 min-[900px]:items-stretch min-[900px]:gap-10"
+              : "grid-rows-[auto_1fr] min-[900px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] min-[900px]:grid-rows-1 min-[900px]:items-center min-[900px]:gap-8"
             : actions.length
               ? "md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] md:items-center"
               : ""
@@ -89,7 +89,7 @@ function NewsCard({ a }: { a: Announcement }) {
           ) : null}
           {a.title ? (
             <h3
-              className="mt-3 text-balance text-[clamp(28px,3vw,46px)] uppercase leading-[0.95] tracking-[0.02em] text-white"
+              className="mt-2.5 text-balance text-[clamp(26px,2.6vw,38px)] uppercase leading-[0.95] tracking-[0.02em] text-white"
               style={{ fontFamily: DISPLAY }}
             >
               {a.title.replace(/-/g, "‑")}
@@ -97,7 +97,7 @@ function NewsCard({ a }: { a: Announcement }) {
           ) : null}
           {a.body ? (
             <p
-              className="mt-3 max-w-2xl font-mono text-[13px] leading-[1.75] text-white/70 [&_b]:font-normal [&_b]:text-white [&_b]:underline [&_b]:decoration-white/30 [&_b]:underline-offset-4"
+              className="mt-2.5 max-w-2xl font-mono text-[12.5px] leading-[1.65] text-white/70 [&_b]:font-normal [&_b]:text-white [&_b]:underline [&_b]:decoration-white/30 [&_b]:underline-offset-4"
               dangerouslySetInnerHTML={{ __html: safeBody(a.body) }}
             />
           ) : null}

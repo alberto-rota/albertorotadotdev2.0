@@ -249,6 +249,7 @@ export function GlyphSection({
   subtitle,
   products,
   onOpen,
+  after,
 }: {
   id: Exclude<SectionId, "resources">;
   index: number;
@@ -256,6 +257,8 @@ export function GlyphSection({
   subtitle?: string;
   products: Product[];
   onOpen: OpenDetail;
+  /** Rendered under the section's cards (the thesis, under research). */
+  after?: React.ReactNode;
 }) {
   if (!products.length) return null;
   return (
@@ -321,6 +324,7 @@ export function GlyphSection({
             ))}
           </div>
         )}
+        {after}
       </div>
     </section>
   );

@@ -803,6 +803,188 @@
       }
     },
     {
+      "slug": "coast",
+      "title": "COAST",
+      "subtitle": "Carrying surgical point trackers through occlusions",
+      "description": "Coasting Through Occlusions: Inter-Point Motion Priors over Frozen Point Trackers for Surgical Video.",
+      "tag": "research",
+      "thumbnail": "/images/thumbnails/coast.webp",
+      "accent": "#EAD560",
+      "tech": [
+        "Point Tracking",
+        "State-Space Models"
+      ],
+      "meta": {
+        "venue": "Advanced Intelligent Systems",
+        "year": "2026"
+      },
+      "institutions": [
+        {
+          "name": "Politecnico di Milano",
+          "href": "https://www.polimi.it/"
+        }
+      ],
+      "collaborators": [
+        {
+          "name": "Elena De Momi",
+          "href": "",
+          "role": "Co-author"
+        }
+      ],
+      "actions": [
+        {
+          "label": "GitHub",
+          "href": "https://github.com/alberto-rota/COAST",
+          "icon": "Github"
+        },
+        {
+          "label": "Paper",
+          "href": "/pdfs/Coasting%20Through%20Occlusions%20-%20Inter-Point%20Motion%20Priors%20over%20Frozen%20Point%20Trackers%20for%20Surgical%20Video.pdf",
+          "icon": "FileText"
+        }
+      ],
+      "details": {
+        "pdf": "/pdfs/Coasting%20Through%20Occlusions%20-%20Inter-Point%20Motion%20Priors%20over%20Frozen%20Point%20Trackers%20for%20Surgical%20Video.pdf",
+        "citation": "coast",
+        "sections": [
+          {
+            "title": "Abstract",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "In minimally invasive surgery, the tissue points a vision system follows are often hidden: instruments cross the camera view, and smoke and glare corrupt the image. Existing point trackers find a point by matching its appearance in every frame, so a hidden point leaves nothing to match and its estimate becomes unreliable. Tracking must also run in real time using past frames only, and retraining a tracker for surgery requires annotated surgical data that barely exists. COAST (Causal Occlusion-Aware State Transitions) is a small estimation layer added to a pre-trained tracker without changing its weights. A learned transition model predicts each point's motion from the recent motion of all tracked points, without looking at the image; a per-point gate, acting like a Kalman gain, blends this prediction with the tracker's measurement; and a separate head re-estimates whether each point is visible. Trained once on synthetic and real surgical video, the layer improves the visible/hidden decision of three public trackers on four surgical benchmarks, at best from 0.938 to 0.972, without degrading overall accuracy, and transfers unchanged to trackers it was never trained with."
+              }
+            ]
+          },
+          {
+            "title": "Introduction",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Following physical points on deforming tissue through surgical video underpins 3D reconstruction and registration, motion compensation, augmented-reality overlay and workflow analysis. Two properties of the surgical setting constrain the design of a tracker: estimation must be causal, since there is no future video to look ahead to during an operation, and occlusion is frequent, as instruments sweep across the view, smoke and glare disrupt appearance, and tissue folds over itself. Modern point trackers are accurate but appearance-first: a hidden point leaves nothing to match, and a reappearing point is re-detected from scratch. They are also expensive to retrain. COAST treats an off-the-shelf, frozen tracker as a sensor and adds a small causal state-space layer on top of it, designed specifically to improve occlusion handling."
+              },
+              {
+                "type": "image",
+                "src": "/images/figures/coast/fig1.webp",
+                "alt": "COAST, Figure 1",
+                "caption": "Fig. 1. Through-occlusion tracking is a key issue in the surgical domain. A query point (green, left) is occluded by a robotic instrument. Once the occluder has passed (right), the tracker can recover the point by matching appearance, but during the occlusion (center) its estimate can at best be inferred from the visible neighbors (light-blue triangles).",
+                "width": 1452,
+                "height": 512
+              }
+            ]
+          },
+          {
+            "title": "Methodology",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "Each tracked point is a particle in a discrete-time dynamical system with a position, a recurrent memory and a log-variance. Every frame, the state advances in three steps. A transition prior P predicts where each point should be from how the whole point set has been moving, never reading the image. The frozen observer Q, any online causal point tracker, measures each point's position and confidence on the new frame. A per-point gate G, playing the role of a Kalman gain, blends prediction and measurement and re-estimates visibility. Because the prior never sees the image, it can be rolled forward for arbitrarily many steps with no measurement, which is what carries a point through an occlusion."
+              },
+              {
+                "type": "image",
+                "src": "/images/figures/coast/fig2.webp",
+                "alt": "COAST, Figure 2",
+                "caption": "Fig. 2. The COAST framework in one causal update step. The transition prior predicts the next state from motion alone; the frozen observer measures the points on the current frame with a per-point confidence; the gate blends the two in a Kalman-like fashion. The fused state is carried into the next step, online and causally.",
+                "width": 1452,
+                "height": 471
+              },
+              {
+                "type": "paragraph",
+                "text": "The prior encodes each point as a token (last position, last displacement, visibility belief and a frozen DINOv3 appearance descriptor) and couples all tokens through self-attention, so each point is informed by the motion of its neighbors: tissue deforms coherently, and while an occluded point's appearance vanishes, its visible neighbors keep moving. A GRU then predicts a bounded per-point displacement, keeping long rollouts stable."
+              },
+              {
+                "type": "image",
+                "src": "/images/figures/coast/fig3.webp",
+                "alt": "COAST, Figure 3",
+                "caption": "Fig. 3. Transition prior. Self-attention couples the point states so each point is informed by the motion of the others; a recurrent unit then predicts the per-point state transition. The module never sees the image, so it can be iterated with no measurement.",
+                "width": 1452,
+                "height": 463
+              },
+              {
+                "type": "paragraph",
+                "text": "Since the observer is a black box with no noise model, the gate infers measurement reliability at run time from the observer confidence, the prior's log-variance, the prediction–measurement discrepancy, and three strictly causal statistics of the confidence signal (a low-confidence recency counter, a moving average and a rising-edge indicator) that capture the moment a point re-emerges. Two separate heads output the gate value and the visibility estimate."
+              },
+              {
+                "type": "image",
+                "src": "/images/figures/coast/fig4.webp",
+                "alt": "COAST, Figure 4",
+                "caption": "Fig. 4. Fusion gate. A small network reads the statistics a Kalman filter would classically depend on and decodes them into a gate value (open–closed) and a visibility estimate (occluded–visible).",
+                "width": 1452,
+                "height": 498
+              },
+              {
+                "type": "paragraph",
+                "text": "Training runs in two stages. The layer is first pre-trained on synthetic data (Kubric, PointOdyssey) with exact ground truth for occluded points, plus measurement dropout that withholds the observer from a random subset of points. It is then adapted to unlabeled surgical video (SurgT), where occlusions are induced on purpose by withholding measurements for 0.5–6 s, with pseudo-labels kept only where two architecturally different trackers (Track-On and CoTracker3-online) agree. The loss supervises the fused output, the pre-measurement prediction and the unmeasured rollout, weighted toward blind frames and the frames that follow them."
+              },
+              {
+                "type": "image",
+                "src": "/images/figures/coast/fig5.webp",
+                "alt": "COAST, Figure 5",
+                "caption": "Fig. 5. Rigid versus non-rigid point tracks. Top: a synthetic clip, where 25 points linked by a Delaunay mesh move together as a rigid rotating fan. Bottom: a surgical clip, where the mesh over 6 tissue points shows clear non-rigid deformation.",
+                "width": 1452,
+                "height": 960
+              }
+            ]
+          },
+          {
+            "title": "Results",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "On four human-annotated surgical benchmarks (SurgicalMotion, Endo-TTAP, VL-SurgPT, STIR), wrapping a tracker with COAST raises mean occlusion accuracy on all three observers tested: 0.930 → 0.944 on CoTracker3-online, 0.938 → 0.972 on Track-On (the highest in the comparison) and 0.893 → 0.916 on LiteTracker. Average Jaccard stays within a thousandth on the two stronger observers and rises from 0.641 to 0.673 on LiteTracker. The layer was trained only with CoTracker3-online, so the Track-On and LiteTracker gains come with no retraining. It adds as little as 3.6 ms/frame."
+              },
+              {
+                "type": "table",
+                "columns": ["Method", "AJ ↑", "Acc ↑", "OA ↑", "ms"],
+                "rows": [
+                  ["COAST + Track-On", "0.697", "0.758", "0.972", "149"],
+                  ["Track-On", "0.698", "0.753", "0.938", "129"],
+                  ["COAST + CoTracker3", "0.685", "0.736", "0.944", "43"],
+                  ["CoTracker3", "0.684", "0.736", "0.930", "35"],
+                  ["COAST + LiteTracker", "0.673", "0.702", "0.916", "23.3"],
+                  ["LiteTracker", "0.641", "0.707", "0.893", "19.7"],
+                  ["TAPNext", "0.650", "0.702", "0.901", "65.6"],
+                  ["BootsTAPIR", "0.609", "0.680", "0.918", "16.3"],
+                  ["MFTIQ", "0.581", "0.667", "0.950", "95.4"]
+                ],
+                "highlightRow": 0,
+                "caption": "From Table 1: comparison with published trackers on four surgical benchmarks, at 256², queried-first, whole videos. Acc is position accuracy δ_avg. AJ and OA are averaged over the three densely annotated benchmarks, Acc over all four. CoTracker3 and BootsTAPIR are their online variants; latency in ms/frame at N = 256 points, including the observer call."
+              },
+              {
+                "type": "paragraph",
+                "text": "Where measurements are withheld on purpose, the gain comes from inter-point context: over a 32-frame blind span the prior holds 6.11 px of error, against 20.57 px for constant-velocity extrapolation and 63.53 px for a per-point Kalman filter, and removing self-attention raises the error to 32–43 px. Through-occlusion error at the moment a point re-emerges (Exit-EPE) falls on all three observers, though modestly (at best 7.59 → 7.31 px on Track-On)."
+              },
+              {
+                "type": "image",
+                "src": "/images/figures/coast/fig6.webp",
+                "alt": "COAST, Figure 6",
+                "caption": "Fig. 6. Occlusion calls across the tracked point set, on three surgical clips. Points are queried on a grid and colored by initial position; filled markers are called visible, hollow markers occluded and carried by the prior. Instruments sweeping over a dense grid (A), an instrument shaft crossing a sparse set (B) and an energy device with its specular glare (C) are all called occluded, while the hidden points keep their spacing.",
+                "width": 1452,
+                "height": 1129
+              }
+            ]
+          },
+          {
+            "title": "Conclusion",
+            "blocks": [
+              {
+                "type": "paragraph",
+                "text": "COAST wraps a frozen causal point tracker in a learned state-space layer that predicts point motion from the motion of neighboring points, fuses it with the tracker's measurement and re-estimates visibility. Its gains are bounded by the observer it wraps and are largest on the visibility call rather than on localization. What it offers is a property the field currently lacks: a layer trained once that transfers across trackers unchanged, turning better occlusion handling from a per-tracker retraining effort into a reusable, low-cost component."
+              },
+              {
+                "type": "image",
+                "src": "/images/figures/coast/toc.webp",
+                "alt": "COAST, graphical abstract",
+                "caption": "Graphical abstract: COAST keeps surgical tissue points tracked while instruments, smoke or glare hide them.",
+                "width": 664,
+                "height": 646
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "slug": "mesa",
       "title": "MESA",
       "subtitle": "Adnexal Mass Segmentation in US images",
@@ -1703,12 +1885,12 @@
     {
       "slug": "phd-thesis",
       "thesis": true,
-      "chapters": ["unreflect-anything", "scale-em"],
-      "title": "Computer Vision applications for enhanced spatial context awareness in surgical robotics",
+      "chapters": ["unreflect-anything", "scale-em", "coast"],
+      "title": "Self-Supervised Learning for Robust Visual Scene Understanding in Minimally Invasive Surgery",
       "subtitle": "PhD Thesis",
       "description": "Doctoral thesis, Ph.D in Bioengineering at Politecnico di Milano.",
       "tag": "research",
-      "thumbnail": "/images/thumbnails/phd-thesis.svg",
+      "thumbnail": "/images/thumbnails/phd-thesis.webp",
       "accent": "#ffffff",
       "tech": ["Ph.D Bioengineering", "Politecnico di Milano"],
       "meta": {
