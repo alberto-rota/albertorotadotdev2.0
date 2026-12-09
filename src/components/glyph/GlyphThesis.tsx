@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { motion, useInView } from "motion/react";
+import { motion } from "motion/react";
 import type { Product } from "../site/types";
 import { productExternalHref } from "@/lib/site";
 import { ScrambleText } from "./ScrambleText";
@@ -23,68 +23,6 @@ const POSES = [
   { rest: "rotate-[5deg] translate-x-3", fan: "group-hover:rotate-[12deg] group-hover:translate-x-[3.25rem]" },
   { rest: "-rotate-[2deg] -translate-x-1", fan: "group-hover:-rotate-[5deg] group-hover:-translate-x-6" },
 ];
-
-const BAR_CELLS = 28;
-
-/** Share of the way from the first year in `year` to the end of the last, 0–1. */
-function progressOf(year: string | undefined): number | null {
-  const ys = (year?.match(/\d{4}/g) ?? []).map(Number);
-  if (ys.length < 2) return null;
-  const start = new Date(ys[0], 0, 1).getTime();
-  const end = new Date(ys[ys.length - 1], 11, 31).getTime();
-  return Math.max(0, Math.min(1, (Date.now() - start) / (end - start)));
-}
-
-/**
- * A build bar drawn in blocks that fills, cell by cell, the first time it
- * scrolls into view. Computed on the client only (it depends on today).
- */
-function BuildBar({ year, done }: { year?: string; done: boolean }) {
-  const ref = React.useRef<HTMLDivElement | null>(null);
-  const inView = useInView(ref, { once: true, margin: "-10%" });
-  const [shown, setShown] = React.useState(0);
-
-  React.useEffect(() => {
-    if (!inView) return;
-    const target = done ? 1 : progressOf(year);
-    if (target == null) return;
-    if (prefersReducedMotion()) {
-      setShown(target);
-      return;
-    }
-    let raf = 0;
-    const t0 = performance.now();
-    const DUR = 1.4;
-    const tick = (now: number) => {
-      const p = Math.min(1, (now - t0) / 1000 / DUR);
-      const e = 1 - Math.pow(1 - p, 3);
-      setShown(target * e);
-      if (p < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [inView, year, done]);
-
-  const filled = Math.floor(shown * BAR_CELLS);
-  const bar =
-    "█".repeat(filled) +
-    (filled < BAR_CELLS && shown > 0 ? "▓" : "") +
-    "░".repeat(Math.max(0, BAR_CELLS - filled - (filled < BAR_CELLS && shown > 0 ? 1 : 0)));
-
-  return (
-    <div
-      ref={ref}
-      className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11.5px] text-white/45"
-    >
-      <span className="w-12 shrink-0 text-white/30">build</span>
-      <span aria-hidden className="whitespace-pre tracking-[-0.04em] text-white/85">
-        [{bar}]
-      </span>
-      <span className="tabular-nums text-white">{Math.round(shown * 100)}%</span>
-      {year ? <span className="text-white/35">{year.replace(/\s*[—–-]\s*/, " → ")}</span> : null}
-    </div>
-  );
-}
 
 /**
  * A band of decode characters that sweeps down a picture, like a scanner
@@ -171,9 +109,8 @@ function Sheet({
  * The PhD thesis, under the research row: a wide panel drawn like a build in
  * a terminal. On the left the volume itself, its title page on top of the
  * papers it is built on, which fan out on hover while a scan line of decode
- * characters reads down the page. On the right the title, a build bar that
- * fills from the years it spans, and `tree --built-on` listing those papers,
- * each of which opens its own detail.
+ * characters reads down the page. On the right the title and a tree of those
+ * papers, each of which opens its own detail.
  *
  * It is a regular research product (`"thesis": true`, `chapters: [slug…]`
  * in products.json), so the whole panel opens the same detail view.
@@ -189,7 +126,6 @@ export function GlyphThesis({
 }) {
   const accent = product.accent || "#ffffff";
   const venue = product.meta?.venue;
-  const year = product.meta?.year;
   const inProgress = !venue || /progress|ongoing|writing/i.test(venue);
   const institution = product.institutions?.[0]?.name;
   const ext = productExternalHref(product);
@@ -296,14 +232,9 @@ export function GlyphThesis({
               {product.title}
             </h3>
 
-            <BuildBar year={year} done={!inProgress} />
-
             {chapters.length ? (
               <div className="font-mono text-[12px]">
-                <p className="text-white/35">
-                  <span className="text-white/60">$</span> tree --built-on {product.slug}
-                </p>
-                <ul className="mt-1">
+                <ul>
                   {chapters.map((c, i) => {
                     const last = i === chapters.length - 1;
                     const a = c.accent || "#ffffff";
@@ -352,7 +283,7 @@ export function GlyphThesis({
                 {ext ? <GlyphButton label="PDF" href={ext} /> : null}
               </div>
               <p className="flex min-w-0 flex-1 items-center gap-x-2.5 overflow-hidden whitespace-nowrap font-mono text-[10.5px] text-white/35 [mask-image:linear-gradient(90deg,#000_85%,transparent)]">
-                {(product.tech ?? []).map((t) => (
+                {(product.tech ?? []).filter(Boolean).map((t) => (
                   <span key={t} className="shrink-0">
                     #{t.toLowerCase().replace(/\s+/g, "-")}
                   </span>
