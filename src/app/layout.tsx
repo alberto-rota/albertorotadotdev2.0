@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import { Bebas_Neue, Inter } from "next/font/google";
 import "./globals.css";
-import { CustomCursor } from "@/components/site/CustomCursor";
+import { GlyphCursor } from "@/components/glyph/GlyphBackdrop";
 import {
   SITE_DESCRIPTION,
   SITE_NAME,
@@ -102,7 +102,7 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased bg-black text-white font-sans overflow-x-hidden">
-        <CustomCursor />
+        <GlyphCursor />
         {children}
       </body>
     </html>

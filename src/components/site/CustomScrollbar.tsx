@@ -15,6 +15,8 @@ type Props = {
   hideDelay?: number;
   /** Stacking order of the overlay. */
   zIndex?: number;
+  /** Space kept clear above the bar (px), for a header of another height. */
+  insetTop?: number;
 };
 
 const MIN_THUMB = 40; // px — keeps the thumb grabbable on long pages
@@ -185,7 +187,7 @@ function GlyphRail({
   return <canvas ref={canvasRef} aria-hidden className="absolute inset-0 h-full w-full" />;
 }
 
-export function CustomScrollbar({ targetRef, hideDelay = 1100, zIndex = 60 }: Props) {
+export function CustomScrollbar({ targetRef, hideDelay = 1100, zIndex = 60, insetTop }: Props) {
   const [mounted, setMounted] = React.useState(false);
   const [finePointer, setFinePointer] = React.useState(false);
   const [visible, setVisible] = React.useState(false);
@@ -234,8 +236,8 @@ export function CustomScrollbar({ targetRef, hideDelay = 1100, zIndex = 60 }: Pr
         scrollTop: el.scrollTop,
         clientH: el.clientHeight,
         scrollH: el.scrollHeight,
-        regionTop: rect.top + ELEMENT_INSET_TOP,
-        regionHeight: rect.height - ELEMENT_INSET_TOP - ELEMENT_INSET_BOTTOM,
+        regionTop: rect.top + (insetTop ?? ELEMENT_INSET_TOP),
+        regionHeight: rect.height - (insetTop ?? ELEMENT_INSET_TOP) - ELEMENT_INSET_BOTTOM,
         // Sit just inside the container's right edge.
         right: Math.max(4, window.innerWidth - rect.right + 6),
         locked: false,
@@ -247,13 +249,13 @@ export function CustomScrollbar({ targetRef, hideDelay = 1100, zIndex = 60 }: Pr
       scrollTop: window.scrollY || doc.scrollTop,
       clientH: window.innerHeight,
       scrollH: doc.scrollHeight,
-      regionTop: WINDOW_INSET_TOP,
-      regionHeight: window.innerHeight - WINDOW_INSET_TOP - WINDOW_INSET_BOTTOM,
+      regionTop: insetTop ?? WINDOW_INSET_TOP,
+      regionHeight: window.innerHeight - (insetTop ?? WINDOW_INSET_TOP) - WINDOW_INSET_BOTTOM,
       right: 5,
       // Hide the page bar while a modal has locked body scroll.
       locked: document.body.style.overflow === "hidden",
     };
-  }, [targetRef]);
+  }, [targetRef, insetTop]);
 
   const recompute = React.useCallback(() => {
     const s = read();

@@ -381,3 +381,81 @@ button, a {
     transition: none !important;
   }
 }
+
+/* ------------------------------------------------------------------ *
+ * Glyph site (src/components/glyph): caret cursor, blinking caret, pulse.
+ * ------------------------------------------------------------------ */
+
+/* Crosshair cursor (GlyphCursor). Every part is positioned from the pointer
+   at the element's origin; hover swaps the arms for four corner ticks. */
+.glyph-cross {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 200;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  mix-blend-mode: difference;
+  will-change: transform;
+  transition: opacity 150ms linear;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.glyph-cross > i {
+  position: absolute;
+  display: block;
+  background: #fff;
+  transition: transform 220ms var(--ease), opacity 180ms ease-out;
+}
+.glyph-cross__dot { width: 2px; height: 2px; left: -1px; top: -1px; }
+/* Arms: 7px long, starting 3px out from the centre. */
+.glyph-cross__arm--n, .glyph-cross__arm--s { width: 1px; height: 7px; left: -0.5px; }
+.glyph-cross__arm--e, .glyph-cross__arm--w { width: 7px; height: 1px; top: -0.5px; }
+.glyph-cross__arm--n { top: -10px; transform-origin: 50% 100%; }
+.glyph-cross__arm--s { top: 3px; transform-origin: 50% 0; }
+.glyph-cross__arm--w { left: -10px; transform-origin: 100% 50%; }
+.glyph-cross__arm--e { left: 3px; transform-origin: 0 50%; }
+/* Corner ticks: 6px L shapes drawn with two borders, hidden at the centre. */
+.glyph-cross__tick {
+  width: 6px;
+  height: 6px;
+  background: transparent !important;
+  border: 0 solid #fff;
+  opacity: 0;
+  left: -3px;
+  top: -3px;
+}
+.glyph-cross__tick--nw { border-top-width: 1px; border-left-width: 1px; }
+.glyph-cross__tick--ne { border-top-width: 1px; border-right-width: 1px; }
+.glyph-cross__tick--sw { border-bottom-width: 1px; border-left-width: 1px; }
+.glyph-cross__tick--se { border-bottom-width: 1px; border-right-width: 1px; }
+
+.glyph-cross[data-hover="true"] .glyph-cross__arm { opacity: 0; transform: scale(0.2); }
+.glyph-cross[data-hover="true"] .glyph-cross__tick { opacity: 1; }
+.glyph-cross[data-hover="true"] .glyph-cross__tick--nw { transform: translate(-11px, -11px); }
+.glyph-cross[data-hover="true"] .glyph-cross__tick--ne { transform: translate(11px, -11px); }
+.glyph-cross[data-hover="true"] .glyph-cross__tick--sw { transform: translate(-11px, 11px); }
+.glyph-cross[data-hover="true"] .glyph-cross__tick--se { transform: translate(11px, 11px); }
+
+/* Press: everything pulls in towards the centre. */
+.glyph-cross[data-press="true"] .glyph-cross__arm { transform: scale(0.55); }
+.glyph-cross[data-press="true"][data-hover="true"] .glyph-cross__arm { transform: scale(0.2); }
+.glyph-cross[data-press="true"][data-hover="true"] .glyph-cross__tick--nw { transform: translate(-7px, -7px); }
+.glyph-cross[data-press="true"][data-hover="true"] .glyph-cross__tick--ne { transform: translate(7px, -7px); }
+.glyph-cross[data-press="true"][data-hover="true"] .glyph-cross__tick--sw { transform: translate(-7px, 7px); }
+.glyph-cross[data-press="true"][data-hover="true"] .glyph-cross__tick--se { transform: translate(7px, 7px); }
+
+.glyph-caret {
+  animation: glyph-blink 1.06s steps(1, end) infinite;
+}
+.glyph-pulse {
+  animation: glyph-blink 2s steps(1, end) infinite;
+}
+@keyframes glyph-blink {
+  0%, 55% { opacity: 1; }
+  56%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glyph-caret, .glyph-pulse { animation: none !important; }
+  .glyph-cross > i { transition: none !important; }
+}
