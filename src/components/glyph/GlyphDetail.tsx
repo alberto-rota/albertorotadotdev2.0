@@ -93,14 +93,17 @@ function Table({ block, accent }: { block: Extract<DetailBlock, { type: "table" 
   );
 }
 
-function Figure({ src, alt, caption, contain }: { src: string; alt?: string; caption?: string; contain?: boolean }) {
+/** A figure at its own ratio: no fixed frame, so nothing to fill around it. */
+function Figure({ src, alt, caption }: { src: string; alt?: string; caption?: string }) {
   return (
     <figure>
-      <Picture
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
         src={src}
         alt={alt ?? caption ?? ""}
-        fit={contain ? "contain" : "cover"}
-        className={`w-full border border-white/10 ${contain ? "aspect-[16/10]" : "aspect-[16/9]"}`}
+        loading="lazy"
+        decoding="async"
+        className="mx-auto block h-auto max-h-[75vh] w-auto max-w-full border border-white/10"
       />
       {caption ? (
         <figcaption className="mt-2 font-mono text-[11px] leading-relaxed text-white/45">
@@ -121,14 +124,14 @@ function Block({ block, accent }: { block: DetailBlock; accent: string }) {
     case "table":
       return <Table block={block} accent={accent} />;
     case "image":
-      return <Figure src={block.src} alt={block.alt} caption={block.caption} contain />;
+      return <Figure src={block.src} alt={block.alt} caption={block.caption} />;
     default:
       return null;
   }
 }
 
 function Media({ item }: { item: ProductMedia }) {
-  if (item.type === "image") return <Figure src={item.src} alt={item.alt} caption={item.caption} contain />;
+  if (item.type === "image") return <Figure src={item.src} alt={item.alt} caption={item.caption} />;
   if (item.type === "video") {
     return (
       <figure>
@@ -242,10 +245,20 @@ export function GlyphDetail({
   const citation = details?.citation ? resolveCitationPath(details.citation) : null;
   const Custom = details?.terminal ? null : getDetailComponent(product.detailComponent);
   const page = productPath(product);
+  const [reduced] = React.useState(prefersReducedMotion);
 
   React.useEffect(() => {
     scrollRef.current?.scrollTo({ top: 0 });
     setCiteState(null);
+  }, [product]);
+
+  // The tab names the subpage too, and goes back to the site's title on close.
+  React.useEffect(() => {
+    const prev = document.title;
+    document.title = `${product.title} · ${product.tag} · alberto.rota`;
+    return () => {
+      document.title = prev;
+    };
   }, [product]);
 
   React.useEffect(() => {
@@ -288,210 +301,267 @@ export function GlyphDetail({
   const linkHrefs = new Set(links.map((a) => a.href));
 
   return (
-    <motion.div
-      ref={scrollRef}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.22, ease: "easeOut" }}
-      role="dialog"
-      aria-modal="true"
-      aria-label={product.title}
-      className="no-scrollbar fixed inset-0 z-[80] overflow-y-auto overscroll-contain bg-black"
-    >
-      <CustomScrollbar targetRef={scrollRef} zIndex={90} insetTop={52} />
-
-      {/* Title bar */}
-      <div className="sticky top-0 z-20 flex h-10 items-stretch border-b border-white/15 bg-black/90 font-mono text-[11.5px] backdrop-blur-sm">
-        <span className="flex items-center bg-white px-3 uppercase tracking-[0.12em] text-black">{product.tag}</span>
-        <span className="flex items-center px-3 tabular-nums text-white/45">
-          {pad(position.index + 1)}/{pad(position.total)}
-        </span>
-        <span className="hidden min-w-0 items-center truncate text-white/80 sm:flex">{product.slug}</span>
-        <span aria-hidden className="mx-3 hidden min-w-0 flex-1 items-center overflow-hidden whitespace-nowrap text-white/15 sm:flex">
-          {"─".repeat(300)}
-        </span>
-        <span className="flex-1 sm:hidden" />
-        <button type="button" onClick={() => onStep(-1)} className="px-3 text-white/60 transition-colors hover:bg-white hover:text-black" aria-label="Previous">
-          ← <span className="hidden sm:inline">prev</span>
-        </button>
-        <button type="button" onClick={() => onStep(1)} className="px-3 text-white/60 transition-colors hover:bg-white hover:text-black" aria-label="Next">
-          <span className="hidden sm:inline">next</span> →
-        </button>
-        <button
-          type="button"
-          onClick={onClose}
-          className="flex items-center gap-2 border-l border-white/15 px-3 text-white transition-colors hover:bg-white hover:text-black"
-          aria-label="Close"
-        >
-          <span className="hidden text-white/40 sm:inline">esc</span>×
-        </button>
-      </div>
+    <div className="fixed inset-0 z-[80] flex items-end justify-center px-0 pt-10 sm:px-4 sm:pt-14">
+      {/* The main page stays in view, dimmed, above and beside the panel, so
+          the detail reads as a page opened on top of it. Clicking it closes. */}
+      <motion.div
+        aria-hidden
+        onClick={onClose}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        transition={{ duration: 0.2, ease: "easeOut" }}
+        className="absolute inset-0 cursor-pointer bg-black/65 backdrop-blur-[2px]"
+      />
 
       <motion.div
-        key={product.slug ?? product.title}
-        initial={{ opacity: 0, y: 12 }}
+        // Rises from the bottom edge and sinks back on close.
+        initial={{ opacity: reduced ? 0 : 1, y: reduced ? 0 : "100%" }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }}
-        className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14 lg:py-14"
+        exit={{ opacity: reduced ? 0 : 1, y: reduced ? 0 : "100%" }}
+        transition={reduced ? { duration: 0.2 } : { type: "spring", stiffness: 300, damping: 36 }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={product.title}
+        className="relative h-full w-full max-w-6xl border-t border-white/20 bg-black shadow-[0_-30px_80px_-20px_rgba(0,0,0,0.9)] sm:border-x"
       >
-        {/* Left: picture, links, facts */}
-        <aside className="space-y-6 lg:sticky lg:top-16 lg:self-start">
-          <Picture
-            key={product.thumbnail}
-            src={product.thumbnail}
-            alt={product.title}
-            fit={product.tag === "designs" ? "contain" : "cover"}
-            top={product.tag === "research"}
-            pad={product.tag === "designs"}
-            className={`w-full border border-white/15 ${product.tag === "research" ? "aspect-[4/5]" : product.tag === "designs" ? "aspect-square" : "aspect-[16/10]"}`}
-          />
+        <div
+          ref={scrollRef}
+          className="no-scrollbar h-full overflow-y-auto overscroll-contain"
+        >
+          <CustomScrollbar targetRef={scrollRef} zIndex={90} insetTop={44} />
 
-          <div className="flex flex-wrap gap-2">
-            {pdf && !linkHrefs.has(pdf) ? <GlyphButton primary label="pdf" href={pdf} icon="FileText" /> : null}
-            {doi && !linkHrefs.has(doi) ? <GlyphButton label="doi" href={doi} icon="ExternalLink" /> : null}
-            {links.map((a, i) => (
-              <GlyphButton key={i} label={(a.label ?? "link").toLowerCase()} href={a.href} icon={a.icon} primary={i === 0 && !pdf} />
-            ))}
-            {citation ? <GlyphButton label={citeState ?? "cite"} onClick={cite} icon="Quote" /> : null}
+          {/* Title bar: the main page's status bar one level deeper. Same height,
+              same white brand block, then the path to this page, so it reads as
+              a page inside the site rather than a separate screen. */}
+          <div className="sticky top-0 z-20 flex h-9 items-stretch border-b border-white/15 bg-black/90 font-mono text-[11.5px] tracking-[0.06em] backdrop-blur-sm">
+            {/* Back: first thing in the bar, where a way out is expected. */}
+            <button
+              type="button"
+              onClick={onClose}
+              className="group flex shrink-0 items-center gap-2 bg-white px-3 text-black transition-colors hover:bg-white/80"
+              aria-label={`Back to ${product.tag ?? "home"}`}
+            >
+              <span aria-hidden className="transition-transform group-hover:-translate-x-0.5">←</span>
+              <span aria-hidden>◆</span>
+              <span className="max-sm:hidden">alberto.rota</span>
+            </button>
+            <nav aria-label="Breadcrumb" className="flex min-w-0 items-center">
+              <ol className="flex min-w-0 items-center">
+                <li aria-hidden className="px-2 text-white/30">/</li>
+                <li className="flex shrink-0">
+                  <button
+                    type="button"
+                    onClick={onClose}
+                    className="px-1 text-white/60 underline decoration-white/25 underline-offset-4 transition-colors hover:bg-white hover:text-black hover:no-underline"
+                  >
+                    {product.tag}
+                  </button>
+                </li>
+                <li aria-hidden className="px-2 text-white/30">/</li>
+                <li aria-current="page" className="min-w-0 truncate text-white">
+                  {product.slug}
+                </li>
+              </ol>
+            </nav>
+            <span aria-hidden className="mx-3 hidden min-w-0 flex-1 items-center overflow-hidden whitespace-nowrap text-white/15 sm:flex">
+              {"─".repeat(300)}
+            </span>
+            <span className="min-w-3 flex-1 sm:hidden" />
+            <span className="hidden items-center px-3 tabular-nums text-white/45 sm:flex">
+              {pad(position.index + 1)}/{pad(position.total)}
+            </span>
+            <button type="button" onClick={() => onStep(-1)} className="px-3 text-white/60 transition-colors hover:bg-white hover:text-black" aria-label="Previous">
+              ← <span className="hidden sm:inline">prev</span>
+            </button>
+            <button type="button" onClick={() => onStep(1)} className="px-3 text-white/60 transition-colors hover:bg-white hover:text-black" aria-label="Next">
+              <span className="hidden sm:inline">next</span> →
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex items-center gap-2 border-l border-white/15 px-3 text-white transition-colors hover:bg-white hover:text-black"
+              aria-label="Close"
+            >
+              <span className="hidden text-white/40 sm:inline">esc</span>×
+            </button>
           </div>
 
-          {copies.length ? (
-            <div className="space-y-1.5">
-              {copies.map((a, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => copy(`c${i}`, a.copy as string)}
-                  className="group flex w-full items-center gap-2 border border-dashed border-white/20 px-3 py-2 text-left font-mono text-[12px] text-white/80 transition-colors hover:border-white/60"
-                >
-                  <span className="text-white/35">$</span>
-                  <span className="min-w-0 flex-1 truncate">{a.copy}</span>
-                  <span className="shrink-0 text-[10.5px] uppercase tracking-[0.14em] text-white/40 group-hover:text-white">
-                    {copied === `c${i}` ? "copied" : "copy"}
-                  </span>
-                </button>
-              ))}
-            </div>
-          ) : null}
+          <motion.div
+            key={product.slug ?? product.title}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, ease: [0.2, 0.8, 0.2, 1] }}
+            className="mx-auto grid max-w-6xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-14 lg:py-14"
+          >
+            {/* Left: picture, links, facts */}
+            <aside className="space-y-6 lg:sticky lg:top-16 lg:self-start">
+              <Picture
+                key={product.thumbnail}
+                src={product.thumbnail}
+                alt={product.title}
+                fit={product.tag === "designs" ? "contain" : "cover"}
+                top={product.tag === "research"}
+                pad={product.tag === "designs"}
+                className={`w-full border border-white/15 ${product.tag === "research" ? "aspect-[4/5]" : product.tag === "designs" ? "aspect-square" : "aspect-[16/10]"}`}
+              />
 
-          {metaRows.length ? (
-            <dl className="border-t border-white/10 font-mono text-[11.5px]">
-              {metaRows.map(([k, v]) => (
-                <div key={k} className="flex gap-3 border-b border-white/10 py-2">
-                  <dt className="w-20 shrink-0 uppercase tracking-[0.14em] text-white/35">{k}</dt>
-                  <dd className="min-w-0 text-white/80">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-
-          {product.collaborators?.length ? (
-            <div className="font-mono text-[11.5px]">
-              <p className="mb-2 uppercase tracking-[0.18em] text-white/35">with</p>
-              <ul className="space-y-1">
-                {product.collaborators.map((c, i) => (
-                  <li key={i} className="text-white/70">
-                    <span className="text-white/25">· </span>
-                    {c.href ? (
-                      <a href={c.href} target="_blank" rel="noopener noreferrer" className="underline decoration-white/25 underline-offset-4 hover:text-white">
-                        {c.name}
-                      </a>
-                    ) : (
-                      c.name
-                    )}
-                    {c.role || c.affiliation ? <span className="text-white/35"> — {c.role ?? c.affiliation}</span> : null}
-                  </li>
+              <div className="flex flex-wrap gap-2">
+                {pdf && !linkHrefs.has(pdf) ? <GlyphButton primary label="pdf" href={pdf} icon="FileText" /> : null}
+                {doi && !linkHrefs.has(doi) ? <GlyphButton label="doi" href={doi} icon="ExternalLink" /> : null}
+                {links.map((a, i) => (
+                  <GlyphButton key={i} label={(a.label ?? "link").toLowerCase()} href={a.href} icon={a.icon} primary={i === 0 && !pdf} />
                 ))}
-              </ul>
-            </div>
-          ) : null}
+                {citation ? <GlyphButton label={citeState ?? "cite"} onClick={cite} icon="Quote" /> : null}
+              </div>
 
-          {product.institutions?.length ? (
-            <div className="font-mono text-[11.5px]">
-              <p className="mb-2 uppercase tracking-[0.18em] text-white/35">at</p>
-              <div className="flex flex-wrap gap-x-4 gap-y-1">
-                {product.institutions.map((inst, i) =>
-                  inst.href ? (
-                    <a key={i} href={inst.href} target="_blank" rel="noopener noreferrer" className="text-white/70 hover:text-white">
-                      {inst.name} ↗
-                    </a>
-                  ) : (
-                    <span key={i} className="text-white/70">
-                      {inst.name}
-                    </span>
-                  )
+              {copies.length ? (
+                <div className="space-y-1.5">
+                  {copies.map((a, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => copy(`c${i}`, a.copy as string)}
+                      className="group flex w-full items-center gap-2 border border-dashed border-white/20 px-3 py-2 text-left font-mono text-[12px] text-white/80 transition-colors hover:border-white/60"
+                    >
+                      <span className="text-white/35">$</span>
+                      <span className="min-w-0 flex-1 truncate">{a.copy}</span>
+                      <span className="shrink-0 text-[10.5px] uppercase tracking-[0.14em] text-white/40 group-hover:text-white">
+                        {copied === `c${i}` ? "copied" : "copy"}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+
+              {metaRows.length ? (
+                <dl className="border-t border-white/10 font-mono text-[11.5px]">
+                  {metaRows.map(([k, v]) => (
+                    <div key={k} className="flex gap-3 border-b border-white/10 py-2">
+                      <dt className="w-20 shrink-0 uppercase tracking-[0.14em] text-white/35">{k}</dt>
+                      <dd className="min-w-0 text-white/80">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              ) : null}
+
+              {product.collaborators?.length ? (
+                <div className="font-mono text-[11.5px]">
+                  <p className="mb-2 uppercase tracking-[0.18em] text-white/35">with</p>
+                  <ul className="space-y-1">
+                    {product.collaborators.map((c, i) => (
+                      <li key={i} className="text-white/70">
+                        <span className="text-white/25">· </span>
+                        {c.href ? (
+                          <a href={c.href} target="_blank" rel="noopener noreferrer" className="underline decoration-white/25 underline-offset-4 hover:text-white">
+                            {c.name}
+                          </a>
+                        ) : (
+                          c.name
+                        )}
+                        {c.role || c.affiliation ? <span className="text-white/35"> — {c.role ?? c.affiliation}</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
+              {product.institutions?.length ? (
+                <div className="font-mono text-[11.5px]">
+                  <p className="mb-2 uppercase tracking-[0.18em] text-white/35">at</p>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1">
+                    {product.institutions.map((inst, i) =>
+                      inst.href ? (
+                        <a key={i} href={inst.href} target="_blank" rel="noopener noreferrer" className="text-white/70 hover:text-white">
+                          {inst.name} ↗
+                        </a>
+                      ) : (
+                        <span key={i} className="text-white/70">
+                          {inst.name}
+                        </span>
+                      )
+                    )}
+                  </div>
+                </div>
+              ) : null}
+            </aside>
+
+            {/* Right: the write-up */}
+            <article className="min-w-0">
+              <p className="font-mono text-[11px] uppercase tracking-[0.2em]" style={{ color: accent }}>
+                <span aria-hidden>■ </span>
+                {product.meta?.venue ?? product.subtitle ?? product.tag}
+              </p>
+              <div className="mt-3">
+                {product.title.length <= MAX_GLYPH_TITLE ? (
+                  <h2 className="text-[clamp(44px,5.6vw,76px)] uppercase leading-[0.9] tracking-[0.01em] text-white" style={{ fontFamily: DISPLAY }}>
+                    {product.title}
+                  </h2>
+                ) : (
+                  <h2 className="font-mono text-[26px] uppercase leading-tight tracking-[0.04em] text-white sm:text-[32px]">
+                    <ScrambleText text={product.title} trigger="mount" duration={1} />
+                  </h2>
                 )}
               </div>
-            </div>
-          ) : null}
-        </aside>
+              {product.description ? (
+                <p className="mt-5 max-w-2xl font-mono text-[14px] leading-[1.7] text-white/85">{product.description}</p>
+              ) : null}
 
-        {/* Right: the write-up */}
-        <article className="min-w-0">
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em]" style={{ color: accent }}>
-            <span aria-hidden>■ </span>
-            {product.meta?.venue ?? product.subtitle ?? product.tag}
-          </p>
-          <div className="mt-3">
-            {product.title.length <= MAX_GLYPH_TITLE ? (
-              <h2 className="text-[clamp(44px,5.6vw,76px)] uppercase leading-[0.9] tracking-[0.01em] text-white" style={{ fontFamily: DISPLAY }}>
-                {product.title}
-              </h2>
-            ) : (
-              <h2 className="font-mono text-[26px] uppercase leading-tight tracking-[0.04em] text-white sm:text-[32px]">
-                <ScrambleText text={product.title} trigger="mount" duration={1} />
-              </h2>
-            )}
-          </div>
-          {product.description ? (
-            <p className="mt-5 max-w-2xl font-mono text-[14px] leading-[1.7] text-white/85">{product.description}</p>
-          ) : null}
+              {details?.terminal?.lines?.length ? (
+                <div className="mt-8">
+                  <Session title={details.terminal.title} lines={details.terminal.lines} />
+                </div>
+              ) : null}
 
-          {details?.terminal?.lines?.length ? (
-            <div className="mt-8">
-              <Session title={details.terminal.title} lines={details.terminal.lines} />
-            </div>
-          ) : null}
+              {Custom ? (
+                <div className="mt-8 border border-white/15">
+                  <Custom product={product} />
+                </div>
+              ) : null}
 
-          {Custom ? (
-            <div className="mt-8 border border-white/15">
-              <Custom product={product} />
-            </div>
-          ) : null}
+              {sections.map((s, k) => (
+                <section key={`${product.slug}-${k}`} className="mt-10">
+                  <Rule label={<ScrambleText text={`${pad(k + 1)} ${s.title}`} />} />
+                  <div className="mt-5 space-y-5">
+                    {s.blocks.map((b, j) => (
+                      <Block key={j} block={b} accent={accent} />
+                    ))}
+                  </div>
+                </section>
+              ))}
 
-          {sections.map((s, k) => (
-            <section key={`${product.slug}-${k}`} className="mt-10">
-              <Rule label={<ScrambleText text={`${pad(k + 1)} ${s.title}`} />} />
-              <div className="mt-5 space-y-5">
-                {s.blocks.map((b, j) => (
-                  <Block key={j} block={b} accent={accent} />
-                ))}
-              </div>
-            </section>
-          ))}
+              {details?.media?.length ? (
+                <section className="mt-10">
+                  <Rule label="media" />
+                  <div className="mt-5 space-y-6">
+                    {details.media.map((m, i) => (
+                      <Media key={i} item={m} />
+                    ))}
+                  </div>
+                </section>
+              ) : null}
 
-          {details?.media?.length ? (
-            <section className="mt-10">
-              <Rule label="media" />
-              <div className="mt-5 space-y-6">
-                {details.media.map((m, i) => (
-                  <Media key={i} item={m} />
-                ))}
-              </div>
-            </section>
-          ) : null}
+              <button
+                type="button"
+                onClick={onClose}
+                className="group mt-12 flex items-center gap-2 border border-white/25 px-4 py-2.5 font-mono text-[12px] uppercase tracking-[0.14em] text-white/80 transition-colors hover:border-white hover:bg-white hover:text-black"
+              >
+                <span aria-hidden className="transition-transform group-hover:-translate-x-0.5">←</span>
+                back to {product.tag}
+              </button>
 
-          {page ? (
-            <p className="mt-12 font-mono text-[11px] text-white/35">
-              permalink{" "}
-              <a href={page} className="text-white/60 underline decoration-white/20 underline-offset-4 hover:text-white">
-                {page}
-              </a>
-            </p>
-          ) : null}
-        </article>
+              {page ? (
+                <p className="mt-8 font-mono text-[11px] text-white/35">
+                  permalink{" "}
+                  <a href={page} className="text-white/60 underline decoration-white/20 underline-offset-4 hover:text-white">
+                    {page}
+                  </a>
+                </p>
+              ) : null}
+            </article>
+          </motion.div>
+        </div>
       </motion.div>
-    </motion.div>
+    </div>
   );
 }

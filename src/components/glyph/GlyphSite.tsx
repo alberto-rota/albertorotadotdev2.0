@@ -31,6 +31,8 @@ const pinned = data.products.filter(
 );
 const pinnedContacts = data.contacts.filter((c) => c.pinned && c.href);
 /** Products that open a detail view, in page order, for prev / next. */
+/** Marks the history entry `open` pushes for a detail view. */
+const DETAIL_STATE = { glyphDetail: true };
 const browsable = order.flatMap((id) => grouped[id].filter((p) => !p.linkOnly));
 
 const glyph = data.hero?.glyph;
@@ -66,10 +68,12 @@ export function GlyphSite() {
   const open: OpenDetail = React.useCallback((p, origin) => {
     burst.current?.run(origin);
     setActive(p);
-    if (p.slug) history.replaceState(null, "", `#${p.slug}`);
+    // Its own history entry, so the browser's back button (and swipe-back)
+    // closes the detail instead of leaving the site.
+    if (p.slug) history.pushState(DETAIL_STATE, "", `#${p.slug}`);
   }, []);
 
-  const close = React.useCallback(() => {
+  const finishClose = React.useCallback(() => {
     setActive((cur) => {
       // Land back on the card that was open.
       if (cur?.slug) {
@@ -85,12 +89,27 @@ export function GlyphSite() {
       }
       return null;
     });
-    history.replaceState(
-      null,
-      "",
-      window.location.pathname + window.location.search,
-    );
   }, []);
+
+  const close = React.useCallback(() => {
+    // Opened from the page: step back over the entry `open` pushed; the
+    // popstate listener below then closes. Opened by a deep link: there is
+    // no entry of ours to go back to, so just drop the hash.
+    if (history.state?.glyphDetail) {
+      history.back();
+      return;
+    }
+    finishClose();
+    history.replaceState(null, "", window.location.pathname + window.location.search);
+  }, [finishClose]);
+
+  React.useEffect(() => {
+    const onPop = () => {
+      if (!history.state?.glyphDetail) finishClose();
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [finishClose]);
 
   const step = React.useCallback(
     (dir: -1 | 1) => {
@@ -99,7 +118,7 @@ export function GlyphSite() {
       const next = browsable[(i + dir + browsable.length) % browsable.length];
       burst.current?.run({ x: dir > 0 ? window.innerWidth : 0, y: window.innerHeight / 2 });
       setActive(next);
-      if (next.slug) history.replaceState(null, "", `#${next.slug}`);
+      if (next.slug) history.replaceState(history.state, "", `#${next.slug}`);
     },
     [active],
   );
